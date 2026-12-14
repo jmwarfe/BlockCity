@@ -1,0 +1,4380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BlockCity HTML5 — Modern Metro Edition</title>
+  <style>
+    :root {
+      --glass: rgba(15, 23, 42, 0.78);
+      --glass-strong: rgba(12, 19, 34, 0.9);
+      --glass-hover: rgba(30, 41, 59, 0.9);
+      --border: rgba(255, 255, 255, 0.12);
+      --border-hi: rgba(255, 255, 255, 0.24);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #4ade80;
+      --amber: #facc15;
+      --red: #f87171;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070d16;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      font-size: 12px;
+    }
+
+    /* Full-Viewport Game Canvas */
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      cursor: crosshair;
+    }
+
+    /* Floating Glass HUD Layer */
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .glass-panel {
+      pointer-events: auto;
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    /* Top Bar Stack (2 Clean Non-Overlapping Rows) */
+    .top-stack {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .top-row, .sub-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .pill-sep {
+      width: 1px;
+      height: 18px;
+      background: var(--border);
+      margin: 0 3px;
+      flex-shrink: 0;
+    }
+
+    .nav-pill {
+      display: flex;
+      align-items: center;
+      padding: 3px 6px;
+      gap: 2px;
+      height: 36px;
+      flex-shrink: 0;
+    }
+
+    .brand-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .brand-chip:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #38bdf8, #4ade80);
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.7);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 11.5px;
+      letter-spacing: 0.35px;
+      color: #fff;
+      max-width: 125px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stats-pill {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 4px 14px;
+      height: 36px;
+      flex-shrink: 0;
+    }
+
+    .stat-chip {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      font-size: 8.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.65px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .stat-val {
+      font-size: 12.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-click {
+      cursor: pointer;
+      padding: 2px 5px;
+      margin: -2px -5px;
+      border-radius: 6px;
+      transition: background 0.15s;
+    }
+
+    .stat-click:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .pwr-mini {
+      width: 48px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 2px;
+    }
+
+    .pwr-mini-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--amber);
+      transition: width 0.2s, background 0.2s;
+    }
+
+    .menu-root {
+      position: relative;
+    }
+
+    .hud-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text);
+      padding: 4px 8px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+
+    .hud-btn:hover {
+      background: rgba(255, 255, 255, 0.09);
+    }
+
+    .hud-btn.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #7dd3fc;
+    }
+
+    .hud-btn.eco-active {
+      background: rgba(74, 222, 128, 0.22);
+      border-color: rgba(74, 222, 128, 0.55);
+      color: #86efac;
+      box-shadow: 0 0 12px rgba(74, 222, 128, 0.25);
+    }
+
+    .eco-pill {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      height: 28px;
+      padding: 0 10px;
+      font-size: 11px;
+      border-color: rgba(74, 222, 128, 0.35);
+      flex-shrink: 0;
+    }
+
+    .eco-pill.open {
+      display: flex;
+    }
+
+    .eco-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 8px #4ade80;
+      animation: ecoPulse 1.4s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes ecoPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    .eco-phase {
+      color: #cbd5e1;
+      font-weight: 600;
+      max-width: 170px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .eco-score-badge {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(74, 222, 128, 0.18);
+      color: #86efac;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-btn.danger:hover {
+      background: rgba(248, 113, 113, 0.18);
+      color: #fca5a5;
+    }
+
+    .menu-dropdown {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      min-width: 195px;
+      background: var(--glass-strong);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-hi);
+      border-radius: 10px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+      padding: 5px;
+      z-index: 40;
+    }
+
+    .menu-root.open .menu-dropdown {
+      display: block;
+    }
+
+    .menu-item {
+      padding: 7px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .menu-item:hover {
+      background: rgba(56, 189, 248, 0.22);
+    }
+
+    .menu-item .badge {
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .menu-sep {
+      height: 1px;
+      background: var(--border);
+      margin: 4px 6px;
+    }
+
+    /* Unified Right Controls Pill */
+    .control-pill {
+      display: flex;
+      align-items: center;
+      padding: 3px 6px;
+      gap: 2px;
+      height: 36px;
+      flex-shrink: 0;
+    }
+
+    .control-pill .hud-btn {
+      padding: 4px 7px;
+      font-size: 11px;
+    }
+
+    /* Row 2: Ticker + Hover Telemetry + Overlays */
+    .ticker-pill {
+      flex: 0 1 360px;
+      min-width: 180px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      padding: 0 10px 0 5px;
+      gap: 7px;
+      overflow: hidden;
+    }
+
+    .ticker-badge {
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      text-transform: uppercase;
+      flex-shrink: 0;
+      background: rgba(56, 189, 248, 0.2);
+      color: #7dd3fc;
+    }
+
+    .ticker-badge.good { background: rgba(74, 222, 128, 0.2); color: #86efac; }
+    .ticker-badge.warn { background: rgba(250, 204, 21, 0.22); color: #fde047; }
+    .ticker-badge.alert { background: rgba(248, 113, 113, 0.25); color: #fca5a5; }
+
+    .ticker-track {
+      flex: 1;
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #ticker-text {
+      position: absolute;
+      white-space: nowrap;
+      line-height: 28px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #e2e8f0;
+      will-change: transform;
+    }
+
+    .telemetry-pill {
+      flex: 0 1 300px;
+      min-width: 0;
+      height: 28px;
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+    }
+
+    .tele-coords {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    .tele-desc {
+      color: #cbd5e1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .overlay-dock {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .overlay-dock .hud-btn {
+      padding: 3px 8px;
+      font-size: 10.5px;
+    }
+
+    /* Bottom-Center Floating Tool Dock */
+    .tool-dock-wrap {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .tool-callout {
+      pointer-events: none;
+      background: var(--glass-strong);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 12px;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .tool-callout strong { color: #fff; }
+    .tool-callout .cost { color: var(--green); font-weight: 700; }
+    .tool-callout .hint { color: var(--muted); }
+
+    .tool-dock {
+      display: flex;
+      align-items: center;
+      padding: 5px 6px;
+      gap: 4px;
+    }
+
+    .dock-sep {
+      width: 1px;
+      height: 30px;
+      background: var(--border);
+      margin: 0 3px;
+    }
+
+    .tool-btn {
+      position: relative;
+      width: 40px;
+      height: 44px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 2px;
+      transition: transform 0.12s, background 0.12s, border-color 0.12s;
+    }
+
+    .tool-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      transform: translateY(-2px);
+    }
+
+    .tool-btn.active {
+      background: rgba(56, 189, 248, 0.24);
+      border-color: rgba(56, 189, 248, 0.75);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.28);
+    }
+
+    .tool-btn canvas {
+      width: 24px;
+      height: 24px;
+    }
+
+    .tool-btn span {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.1px;
+      color: #e2e8f0;
+      line-height: 1;
+    }
+
+    /* Bottom-Right Minimap + RCI Card */
+    .radar-card {
+      position: absolute;
+      bottom: 14px;
+      right: 14px;
+      padding: 8px;
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+    }
+
+    .rci-strip {
+      width: 44px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 4px;
+    }
+
+    .rci-bars {
+      width: 100%;
+      flex: 1;
+      position: relative;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      margin: 2px 0;
+    }
+
+    .rci-zero {
+      position: absolute;
+      left: 2px;
+      right: 2px;
+      top: 50%;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .rci-col {
+      width: 8px;
+      height: 100%;
+      position: relative;
+    }
+
+    .rci-fill {
+      position: absolute;
+      left: 0;
+      right: 0;
+      border-radius: 2px;
+      transition: height 0.18s ease, top 0.18s ease;
+    }
+
+    .rci-labels {
+      width: 100%;
+      display: flex;
+      justify-content: space-around;
+      font-size: 9px;
+      font-weight: 800;
+    }
+
+    .minimap-box {
+      position: relative;
+      width: 144px;
+      height: 144px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #070d16;
+    }
+
+    #minimap-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: pointer;
+    }
+
+    /* Modern Modals */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 15, 0.6);
+      backdrop-filter: blur(5px);
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 460px;
+      max-width: calc(100vw - 24px);
+      background: var(--glass-strong);
+      border: 1px solid var(--border-hi);
+      border-radius: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .modal-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-grid {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12.5px;
+    }
+
+    .modal-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-row.total {
+      border-top: 1px solid var(--border);
+      padding-top: 7px;
+      margin-top: 2px;
+      font-weight: 700;
+    }
+
+    .primary-btn {
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.1);
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: #38bdf8;
+    }
+
+    .save-input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .text-input {
+      flex: 1;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid var(--border-hi);
+      border-radius: 8px;
+      padding: 7px 10px;
+      color: #fff;
+      font-family: inherit;
+      font-size: 12.5px;
+      outline: none;
+    }
+
+    .text-input:focus {
+      border-color: var(--accent);
+    }
+
+    .save-list {
+      max-height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .save-slot {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .save-slot-info {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .save-slot-title {
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .save-slot-tag {
+      font-size: 9px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc;
+    }
+
+    .save-slot-meta {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .save-slot-actions {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .mini-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .mini-btn:hover { background: rgba(255, 255, 255, 0.16); }
+    .mini-btn.load { background: rgba(56, 189, 248, 0.22); border-color: rgba(56, 189, 248, 0.5); color: #bae6fd; }
+    .mini-btn.load:hover { background: rgba(56, 189, 248, 0.35); }
+    .mini-btn.del:hover { background: rgba(248, 113, 113, 0.24); border-color: rgba(248, 113, 113, 0.5); color: #fecaca; }
+
+    @media (max-width: 1180px) {
+      .telemetry-pill { display: none; }
+      .tool-dock-wrap {
+        left: 12px;
+        transform: none;
+        align-items: flex-start;
+      }
+    }
+
+    @media (max-width: 960px) {
+      .ticker-pill { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Full-Viewport HTML5 City Canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Modern Translucent HUD -->
+  <div class="hud-layer">
+    <div class="top-stack">
+      <div class="top-row">
+        <!-- Left Unified Nav & Menus -->
+        <div class="glass-panel nav-pill">
+          <div class="brand-chip" id="chip-city-name" title="Click to Save or Load Cities">
+            <div class="brand-dot"></div>
+            <span class="brand-title" id="brand-city-title">RIVER CITY</span>
+          </div>
+          <div class="pill-sep"></div>
+          <div class="menu-root" data-menu="file">
+            <button class="hud-btn">City</button>
+            <div class="menu-dropdown">
+              <div class="menu-item" data-act="new-river"><span>New Region: River</span></div>
+              <div class="menu-item" data-act="new-coast"><span>New Region: Coast</span></div>
+              <div class="menu-item" data-act="new-island"><span>New Region: Island</span></div>
+              <div class="menu-item" data-act="new-flat"><span>New Region: Flatland</span></div>
+              <div class="menu-item" data-act="new-eco-ai"><span>New Eco City (AI)</span><span class="badge" style="color:#4ade80;">ECO</span></div>
+              <div class="menu-sep"></div>
+              <div class="menu-item" data-act="open-saves"><span>Save / Load Cities...</span><span class="badge">Ctrl+S</span></div>
+              <div class="menu-item" data-act="quick-save"><span>Quick Save</span></div>
+              <div class="menu-item" data-act="export-file"><span>Export City (.json)</span></div>
+              <div class="menu-item" data-act="import-file"><span>Import City (.json)</span></div>
+            </div>
+          </div>
+
+          <div class="menu-root" data-menu="options">
+            <button class="hud-btn">Manage</button>
+            <div class="menu-dropdown">
+              <div class="menu-item" data-act="budget"><span>Budget &amp; Taxes</span><span class="badge">U</span></div>
+              <div class="menu-item" data-act="graphs"><span>City Analytics</span><span class="badge">G</span></div>
+              <div class="menu-sep"></div>
+              <div class="menu-item" data-act="toggle-ai"><span>AI Eco-Mayor Mode</span><span class="badge" id="chk-ai">OFF</span></div>
+              <div class="menu-item" data-act="toggle-autobudget"><span>Auto-Budget</span><span class="badge" id="chk-autobudget">ON</span></div>
+              <div class="menu-item" data-act="toggle-autobulldoze"><span>Auto-Clear Trees</span><span class="badge" id="chk-autobulldoze">ON</span></div>
+              <div class="menu-item" data-act="toggle-sound"><span>Sound Effects</span><span class="badge" id="chk-sound">ON</span></div>
+              <div class="menu-sep"></div>
+              <div class="menu-item" data-act="help"><span>Controls &amp; Guide</span><span class="badge">?</span></div>
+            </div>
+          </div>
+
+          <div class="menu-root" data-menu="disasters">
+            <button class="hud-btn danger">Disasters</button>
+            <div class="menu-dropdown">
+              <div class="menu-item" data-act="disaster-fire"><span>Ignite Fire</span><span class="badge">ALERT</span></div>
+              <div class="menu-item" data-act="disaster-tornado"><span>Spawn Tornado</span><span class="badge">STORM</span></div>
+              <div class="menu-item" data-act="disaster-monster"><span>Release Monster</span><span class="badge">KAIJU</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Center City Stats -->
+        <div class="glass-panel stats-pill">
+          <div class="stat-chip">
+            <span class="stat-label">Date</span>
+            <span class="stat-val" id="st-date" style="color:#fde047;">JAN 1900</span>
+          </div>
+          <div class="stat-chip stat-click" id="chip-budget" title="Open Budget & Taxes">
+            <span class="stat-label">Funds</span>
+            <span class="stat-val" id="st-funds" style="color:#4ade80;">$20,000</span>
+          </div>
+          <div class="stat-chip stat-click" id="chip-graphs" title="Open City Analytics">
+            <span class="stat-label">Pop</span>
+            <span class="stat-val" id="st-pop">0</span>
+          </div>
+          <div class="stat-chip stat-click" id="chip-tax" title="Adjust Tax Rate">
+            <span class="stat-label">Tax</span>
+            <span class="stat-val" id="st-tax" style="color:#7dd3fc;">7%</span>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-label">Grid <span id="st-pwr">0/0</span></span>
+            <div class="pwr-mini"><div class="pwr-mini-fill" id="st-pwr-bar"></div></div>
+          </div>
+        </div>
+
+        <!-- Right Unified Controls -->
+        <div class="glass-panel control-pill">
+          <button class="hud-btn speed-btn" data-spd="0" title="Pause (Space)">||</button>
+          <button class="hud-btn speed-btn" data-spd="1" title="Slow">1x</button>
+          <button class="hud-btn speed-btn active" data-spd="2" title="Medium">2x</button>
+          <button class="hud-btn speed-btn" data-spd="3" title="Fast">3x</button>
+          <button class="hud-btn speed-btn" data-spd="4" title="Ultra">4x</button>
+          <div class="pill-sep"></div>
+          <button class="hud-btn" id="btn-zoom-out" title="Zoom Out (-)">-</button>
+          <button class="hud-btn" id="btn-zoom-reset" title="Reset Camera">100%</button>
+          <button class="hud-btn" id="btn-zoom-in" title="Zoom In (+)">+</button>
+          <div class="pill-sep"></div>
+          <button class="hud-btn" id="btn-ai-top" title="Toggle AI Sustainable City Mode (E)">AI Eco</button>
+          <button class="hud-btn" id="btn-saves-top" title="Save & Load Cities (Ctrl+S)">Save</button>
+          <button class="hud-btn active" id="btn-sound-top" title="Toggle Sound">SFX</button>
+          <button class="hud-btn" id="btn-help-top" title="Guide">?</button>
+        </div>
+      </div>
+
+      <!-- Clean Secondary Row: Ticker, Telemetry & Data Overlays -->
+      <div class="sub-row">
+        <div class="glass-panel ticker-pill">
+          <span class="ticker-badge" id="ticker-tag">NEWS</span>
+          <div class="ticker-track">
+            <div id="ticker-text">WELCOME MAYOR! BUILD A COAL PLANT, CONNECT ROADS &amp; POWER LINES, AND ZONE YOUR CITY.</div>
+          </div>
+        </div>
+
+        <div class="glass-panel eco-pill" id="eco-pill" title="AI Sustainable City Builder">
+          <span class="eco-dot"></span>
+          <span class="eco-phase" id="eco-phase">Planning...</span>
+          <span class="eco-score-badge" id="eco-score">ECO 100</span>
+        </div>
+
+        <div class="glass-panel telemetry-pill">
+          <span class="tele-coords" id="sb-coords">--,--</span>
+          <span class="tele-desc" id="sb-hover">96x96 region · Wheel zooms · Right-drag or WASD pans</span>
+        </div>
+
+        <div class="glass-panel overlay-dock" id="overlay-grid">
+          <button class="hud-btn active" data-ovl="0">Map</button>
+          <button class="hud-btn" data-ovl="1">Power</button>
+          <button class="hud-btn" data-ovl="2">Traffic</button>
+          <button class="hud-btn" data-ovl="3">Pollution</button>
+          <button class="hud-btn" data-ovl="4">Value</button>
+          <button class="hud-btn" data-ovl="5">Safety</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom-Center Floating Construction Dock -->
+    <div class="tool-dock-wrap">
+      <div class="tool-callout">
+        <strong id="ti-name">RESIDENTIAL ZONE</strong>
+        <span class="cost" id="ti-cost">$100</span>
+        <span class="hint" id="ti-desc">3x3 housing · Needs power &amp; road access · [2]</span>
+      </div>
+      <div class="glass-panel tool-dock" id="tool-dock"></div>
+    </div>
+
+    <!-- Bottom-Right Minimap & RCI Card -->
+    <div class="glass-panel radar-card">
+      <div class="rci-strip" title="Residential / Commercial / Industrial Demand">
+        <span class="stat-label">RCI</span>
+        <div class="rci-bars">
+          <div class="rci-zero"></div>
+          <div class="rci-col"><div class="rci-fill" id="rci-r" style="background:#4ade80;"></div></div>
+          <div class="rci-col"><div class="rci-fill" id="rci-c" style="background:#60a5fa;"></div></div>
+          <div class="rci-col"><div class="rci-fill" id="rci-i" style="background:#facc15;"></div></div>
+        </div>
+        <div class="rci-labels">
+          <span style="color:#4ade80;">R</span>
+          <span style="color:#60a5fa;">C</span>
+          <span style="color:#facc15;">I</span>
+        </div>
+      </div>
+      <div class="minimap-box">
+        <canvas id="minimap-canvas" width="192" height="192"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden File Input for Importing .json Cities -->
+  <input type="file" id="import-city-input" accept=".json,application/json" style="display:none;" />
+
+  <!-- Modal Backdrop -->
+  <div class="modal-backdrop" id="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span id="modal-title">Modal</span>
+        <button class="hud-btn" id="modal-close-x">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // =======================================================================
+      // 1. EXPANDED 96x96 MAP CONSTANTS, TOOLS & WEB AUDIO SYNTHESIZER
+      // =======================================================================
+      const MAP_W = 96;
+      const MAP_H = 96;
+
+      const TERRAIN = { DIRT: 0, WATER: 1, TREE: 2 };
+      const BLDG = {
+        NONE: 0, PARK: 1, RES: 2, COM: 3, IND: 4,
+        POLICE: 5, FIRE: 6, COAL: 7, SEAPORT: 8, STADIUM: 9,
+        RUBBLE: 10, FIRE_TILE: 11
+      };
+      const OVERLAY = { NONE: 0, POWER: 1, TRAFFIC: 2, POLLUTION: 3, VALUE: 4, SAFETY: 5 };
+      const MONTHS = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+      const SPEEDS = [
+        { name: "Paused", tps: 0 },
+        { name: "Slow",   tps: 2 },
+        { name: "Medium", tps: 5 },
+        { name: "Fast",   tps: 12 },
+        { name: "Ultra",  tps: 26 }
+      ];
+      const DIRS = [[1,0],[-1,0],[0,1],[0,-1]];
+
+      const TOOLS = [
+        { id: "QUERY",   group: 0, name: "QUERY INSPECTOR",  label: "Query",   size: 1, cost: 0,    key: "1", desc: "Inspect zone stats, land value, pollution & power" },
+        { id: "BULL",    group: 0, name: "BULLDOZER",        label: "Doze",    size: 1, cost: 1,    key: "B", desc: "Clear trees, rubble, roads & buildings ($1/tile)" },
+        { id: "ROAD",    group: 1, name: "PAVED ROAD",       label: "Road",    size: 1, cost: 10,   key: "R", desc: "Connects zones & generates cars (2x over water)" },
+        { id: "RAIL",    group: 1, name: "RAILWAY",          label: "Rail",    size: 1, cost: 20,   key: "T", desc: "Mass transit trains; relieves road congestion" },
+        { id: "POWER",   group: 1, name: "POWER LINE",       label: "Wire",    size: 1, cost: 5,    key: "L", desc: "Transmits electricity from Coal Plants" },
+        { id: "PARK",    group: 1, name: "CITY PARK",        label: "Park",    size: 1, cost: 10,   key: "K", desc: "Reduces pollution & boosts nearby land value" },
+        { id: "RES",     group: 2, name: "RESIDENTIAL ZONE", label: "Res",     size: 3, cost: 100,  key: "2", desc: "3x3 housing · Evolves from cottages to condo towers" },
+        { id: "COM",     group: 2, name: "COMMERCIAL ZONE",  label: "Com",     size: 3, cost: 100,  key: "3", desc: "3x3 shops & offices · Evolves into skyscrapers" },
+        { id: "IND",     group: 2, name: "INDUSTRIAL ZONE",  label: "Ind",     size: 3, cost: 100,  key: "4", desc: "3x3 factories · Creates jobs & emits pollution" },
+        { id: "POLICE",  group: 3, name: "POLICE STATION",   label: "Police",  size: 3, cost: 500,  key: "5", desc: "3x3 station · Lowers crime & lifts land value" },
+        { id: "FIRE",    group: 3, name: "FIRE STATION",     label: "Fire",    size: 3, cost: 500,  key: "6", desc: "3x3 station · Extinguishes nearby fires" },
+        { id: "COAL",    group: 3, name: "COAL POWER PLANT", label: "Coal",    size: 4, cost: 3000, key: "7", desc: "4x4 plant · Powers ~26 zones; creates pollution" },
+        { id: "SEAPORT", group: 4, name: "SEAPORT",          label: "Port",    size: 4, cost: 3000, key: "8", desc: "4x4 harbor (must border water) · Boosts Industry" },
+        { id: "STADIUM", group: 4, name: "STADIUM",          label: "Stadium", size: 4, cost: 5000, key: "9", desc: "4x4 arena · Boosts R/C demand & land value" }
+      ];
+
+      class RetroAudio {
+        constructor() {
+          this.ctx = null;
+          this.enabled = true;
+          this.noiseBuf = null;
+          this.lastSiren = 0;
+        }
+        unlock() {
+          if (!this.enabled) return;
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            this.ctx = new AC();
+            const sr = this.ctx.sampleRate;
+            const len = Math.floor(sr * 0.4);
+            this.noiseBuf = this.ctx.createBuffer(1, len, sr);
+            const data = this.noiseBuf.getChannelData(0);
+            let hold = 0;
+            const step = Math.max(1, Math.floor(sr / 7000));
+            for (let i = 0; i < len; i++) {
+              if (i % step === 0) hold = Math.round((Math.random() * 2 - 1) * 7) / 7;
+              data[i] = hold;
+            }
+          }
+          if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+        }
+        tone(f0, f1, dur, type = "square", vol = 0.055, delay = 0) {
+          if (!this.enabled || !this.ctx) return;
+          const t = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(f0, t);
+          if (f1 !== f0) osc.frequency.linearRampToValueAtTime(f1, t + dur);
+          gain.gain.setValueAtTime(vol, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + dur + 0.01);
+        }
+        playClick(pitch = 1.0) { this.unlock(); this.tone(540 * pitch, 880 * pitch, 0.038, "square", 0.05); }
+        playMenu() { this.unlock(); this.tone(760, 760, 0.02, "triangle", 0.04); }
+        playError() { this.unlock(); this.tone(165, 115, 0.1, "square", 0.07); }
+        playBulldoze() {
+          this.unlock();
+          if (!this.ctx || !this.noiseBuf) return;
+          const now = this.ctx.currentTime;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuf;
+          const flt = this.ctx.createBiquadFilter();
+          flt.type = "bandpass";
+          flt.frequency.setValueAtTime(420, now);
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.14, now);
+          g.gain.exponentialRampToValueAtTime(0.002, now + 0.14);
+          src.connect(flt);
+          flt.connect(g);
+          g.connect(this.ctx.destination);
+          src.start(now);
+          src.stop(now + 0.15);
+          this.tone(105, 65, 0.12, "square", 0.05);
+        }
+        playTrafficChime() {
+          this.unlock();
+          this.tone(659, 659, 0.09, "triangle", 0.09, 0.0);
+          this.tone(784, 784, 0.09, "triangle", 0.09, 0.09);
+          this.tone(1046, 1046, 0.18, "triangle", 0.10, 0.18);
+        }
+        playSiren() {
+          this.unlock();
+          if (!this.ctx) return;
+          const now = performance.now();
+          if (now - this.lastSiren < 650) return;
+          this.lastSiren = now;
+          const steps = [440, 580, 720, 860, 720, 580, 440, 580, 720, 860, 720, 580];
+          for (let i = 0; i < steps.length; i++) {
+            this.tone(steps[i], steps[i], 0.05, "square", 0.06, i * 0.055);
+          }
+        }
+      }
+      const audio = new RetroAudio();
+
+      // =======================================================================
+      // 2. GAME STATE
+      // =======================================================================
+      const state = {
+        grid: [],
+        waterBonus: new Uint8Array(MAP_W * MAP_H),
+        viewW: window.innerWidth,
+        viewH: window.innerHeight,
+        tilePx: 24,
+        camPxX: 0,
+        camPxY: 0,
+        toolIdx: 6,
+        funds: 20000,
+        taxRate: 7,
+        autoBudget: true,
+        autoBulldoze: true,
+        speedIdx: 2,
+        overlay: OVERLAY.NONE,
+        year: 1900,
+        month: 0,
+        tickCount: 0,
+        animFrame: 0,
+
+        population: 0,
+        resPop: 0,
+        comPop: 0,
+        indPop: 0,
+        rDemand: 65,
+        cDemand: 35,
+        iDemand: 45,
+        powerCapacity: 0,
+        powerUsed: 0,
+        powerOverload: false,
+        congestionCount: 0,
+        lastTrafficAlertTick: -999,
+
+        lastBudget: { taxIncome: 0, roadMaint: 0, railMaint: 0, serviceMaint: 0, net: 0 },
+        history: [],
+
+        cars: [],
+        trains: [],
+        tornado: null,
+        monster: null,
+        smokePuffs: [],
+
+        hoverX: -1,
+        hoverY: -1,
+        isDraggingTool: false,
+        isPanning: false,
+        isDraggingMini: false,
+        spaceDown: false,
+        panStartMX: 0,
+        panStartMY: 0,
+        panStartCamX: 0,
+        panStartCamY: 0,
+
+        tickerQueue: [],
+        tickerMsg: "WELCOME MAYOR! BUILD A COAL PLANT, CONNECT ROADS & POWER LINES, AND ZONE YOUR 96x96 REGION.",
+        tickerCat: "news",
+        tickerX: 380,
+        activeModal: null,
+        cityName: "River City",
+        regionStyle: "RIVER",
+        aiMode: false,
+        aiPhase: "Idle",
+        ecoScore: 100,
+        aiLastActionTick: -999
+      };
+
+      // =======================================================================
+      // 3. MAP GENERATION (96x96) & STORAGE
+      // =======================================================================
+      function inBounds(x, y) { return x >= 0 && y >= 0 && x < MAP_W && y < MAP_H; }
+      function tileAt(x, y) { return state.grid[y * MAP_W + x]; }
+
+      function makeTile(x, y) {
+        return {
+          x, y,
+          terrain: TERRAIN.DIRT,
+          bldg: BLDG.NONE,
+          road: false,
+          rail: false,
+          powerLine: false,
+          originX: x,
+          originY: y,
+          bldgW: 1,
+          bldgH: 1,
+          level: 0,
+          powered: false,
+          traffic: 0,
+          pollution: 0,
+          landValue: 18,
+          crime: 0,
+          fireProtect: false,
+          policeProtect: false,
+          fireLife: 0,
+          variant: ((x * 73 + y * 139) ^ (x * y)) & 7
+        };
+      }
+
+      function computeWaterShoreBonus() {
+        state.waterBonus.fill(0);
+        for (let y = 0; y < MAP_H; y++) {
+          for (let x = 0; x < MAP_W; x++) {
+            if (tileAt(x, y).terrain !== TERRAIN.WATER) continue;
+            for (let dy = -2; dy <= 2; dy++) {
+              for (let dx = -2; dx <= 2; dx++) {
+                const nx = x + dx, ny = y + dy;
+                if (inBounds(nx, ny)) {
+                  const idx = ny * MAP_W + nx;
+                  state.waterBonus[idx] = Math.min(28, state.waterBonus[idx] + 4);
+                }
+              }
+            }
+          }
+        }
+      }
+
+      function generateMap(style = "RIVER") {
+        const defaultNames = { RIVER: "River City", COAST: "Bay Harbor", ISLAND: "Emerald Isle", FLATLAND: "Heartland" };
+        state.regionStyle = style;
+        state.cityName = defaultNames[style] || "New Metro";
+        state.grid = new Array(MAP_W * MAP_H);
+        for (let y = 0; y < MAP_H; y++) {
+          for (let x = 0; x < MAP_W; x++) {
+            state.grid[y * MAP_W + x] = makeTile(x, y);
+          }
+        }
+
+        state.funds = 20000;
+        state.taxRate = 7;
+        state.year = 1900;
+        state.month = 0;
+        state.tickCount = 0;
+        state.population = 0;
+        state.resPop = 0;
+        state.comPop = 0;
+        state.indPop = 0;
+        state.rDemand = 65;
+        state.cDemand = 35;
+        state.iDemand = 45;
+        state.cars = [];
+        state.trains = [];
+        state.smokePuffs = [];
+        state.tornado = null;
+        state.monster = null;
+        state.congestionCount = 0;
+        state.lastTrafficAlertTick = -999;
+        state.history = [{ year: 1900, pop: 0, funds: 20000 }];
+
+        const p1 = Math.random() * 6.28, p2 = Math.random() * 6.28, p3 = Math.random() * 6.28;
+        if (style === "RIVER") {
+          const baseX = 44 + Math.random() * 10;
+          for (let y = 0; y < MAP_H; y++) {
+            const cx = baseX + Math.sin(y * 0.1 + p1) * 10 + Math.sin(y * 0.24 + p2) * 3.5;
+            const hw = 3.2 + Math.sin(y * 0.14 + p3) * 1.4;
+            for (let x = 0; x < MAP_W; x++) {
+              if (Math.abs(x - cx) <= hw) tileAt(x, y).terrain = TERRAIN.WATER;
+            }
+          }
+          const cy0 = 36 + Math.random() * 20;
+          for (let x = 0; x < 50; x++) {
+            const cy = cy0 + Math.sin(x * 0.14 + p2) * 4;
+            for (let y = 0; y < MAP_H; y++) {
+              if (Math.abs(y - cy) <= 1.6) tileAt(x, y).terrain = TERRAIN.WATER;
+            }
+          }
+        } else if (style === "COAST") {
+          for (let y = 0; y < MAP_H; y++) {
+            const shore = 68 + Math.sin(y * 0.1 + p1) * 8 + Math.sin(y * 0.21 + p2) * 4;
+            for (let x = 0; x < MAP_W; x++) {
+              if (x > shore) tileAt(x, y).terrain = TERRAIN.WATER;
+            }
+          }
+          for (let y = 36; y < 58; y++) {
+            for (let x = 52; x < MAP_W; x++) {
+              if (Math.hypot(x - 66, (y - 47) * 1.25) < 11) tileAt(x, y).terrain = TERRAIN.WATER;
+            }
+          }
+        } else if (style === "ISLAND") {
+          for (let y = 0; y < MAP_H; y++) {
+            for (let x = 0; x < MAP_W; x++) {
+              const wobble = Math.sin(x * 0.14 + p1) * 0.12 + Math.cos(y * 0.16 + p2) * 0.12;
+              if (Math.hypot((x - 47.5) / 36, (y - 47.5) / 36) + wobble > 1.0) {
+                tileAt(x, y).terrain = TERRAIN.WATER;
+              }
+            }
+          }
+        } else {
+          const px = 32 + Math.random() * 32, py = 32 + Math.random() * 32;
+          for (let y = 0; y < MAP_H; y++) {
+            for (let x = 0; x < MAP_W; x++) {
+              if (Math.hypot(x - px, y - py) < 6 + Math.sin(x * 0.4 + p1) * 1.5) {
+                tileAt(x, y).terrain = TERRAIN.WATER;
+              }
+            }
+          }
+        }
+
+        // Lush forest groves across the 96x96 expanse
+        for (let g = 0; g < 36; g++) {
+          const gx = (Math.random() * MAP_W) | 0, gy = (Math.random() * MAP_H) | 0;
+          const rad = 2.5 + Math.random() * 5.5;
+          for (let dy = -7; dy <= 7; dy++) {
+            for (let dx = -7; dx <= 7; dx++) {
+              const tx = gx + dx, ty = gy + dy;
+              if (!inBounds(tx, ty)) continue;
+              const t = tileAt(tx, ty);
+              if (t.terrain === TERRAIN.DIRT && Math.hypot(dx, dy) < rad && Math.random() < 0.65) {
+                t.terrain = TERRAIN.TREE;
+              }
+            }
+          }
+        }
+
+        resetAiPlanner();
+        computeWaterShoreBonus();
+        centerCameraOn(MAP_W / 2, MAP_H / 2);
+        recomputeAllSimulation();
+        updateHUD();
+        pushTicker(`NEW ${style} 96x96 REGION CREATED · TREASURY: $20,000`, "good", true);
+      }
+
+      const SAVES_KEY = "blockcity_html5_saves_v1";
+      const PREV_SAVES_KEY = "simcity_html5_saves_v1";
+      const LEGACY_SAVE_KEY = "simcity_html5_96_save";
+
+      function escHtml(s) {
+        return String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+      }
+
+      function serializeCity(customName = state.cityName) {
+        const compact = state.grid.map((t) => [
+          t.terrain, t.bldg, t.road ? 1 : 0, t.rail ? 1 : 0, t.powerLine ? 1 : 0,
+          t.originX, t.originY, t.bldgW, t.bldgH, t.level, t.fireLife
+        ]);
+        return {
+          v: 4,
+          id: `city_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          name: (customName || "My City").trim().slice(0, 32) || "My City",
+          region: state.regionStyle || "RIVER",
+          savedAt: Date.now(),
+          mapW: MAP_W,
+          mapH: MAP_H,
+          funds: state.funds,
+          taxRate: state.taxRate,
+          year: state.year,
+          month: state.month,
+          population: state.population,
+          autoBudget: state.autoBudget,
+          autoBulldoze: state.autoBulldoze,
+          camPxX: state.camPxX,
+          camPxY: state.camPxY,
+          tilePx: state.tilePx,
+          history: state.history,
+          grid: compact
+        };
+      }
+
+      function getSavedCities() {
+        let list = [];
+        try {
+          const raw = localStorage.getItem(SAVES_KEY) || localStorage.getItem(PREV_SAVES_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) list = parsed;
+          }
+          // Include legacy single-slot save if not yet migrated
+          const legacyRaw = localStorage.getItem(LEGACY_SAVE_KEY);
+          if (legacyRaw && list.length === 0) {
+            const leg = JSON.parse(legacyRaw);
+            if (leg && Array.isArray(leg.grid)) {
+              leg.id = leg.id || "legacy_save";
+              leg.name = leg.name || "Quick Save";
+              leg.region = leg.region || "RIVER";
+              leg.savedAt = leg.savedAt || Date.now();
+              list.push(leg);
+            }
+          }
+        } catch {}
+        return list.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+      }
+
+      function writeSavedCities(list) {
+        localStorage.setItem(SAVES_KEY, JSON.stringify(list));
+      }
+
+      function applyCityData(data) {
+        if (!data || !Array.isArray(data.grid) || data.grid.length !== MAP_W * MAP_H) {
+          throw new Error("Invalid or incompatible city file");
+        }
+        state.cityName = data.name || "Loaded City";
+        state.regionStyle = data.region || "RIVER";
+        state.funds = data.funds ?? 20000;
+        state.taxRate = data.taxRate ?? 7;
+        state.year = data.year ?? 1900;
+        state.month = data.month ?? 0;
+        state.autoBudget = data.autoBudget ?? true;
+        state.autoBulldoze = data.autoBulldoze ?? true;
+        state.tilePx = data.tilePx ?? 24;
+        state.camPxX = data.camPxX ?? 0;
+        state.camPxY = data.camPxY ?? 0;
+        state.history = Array.isArray(data.history) && data.history.length ? data.history : [{ year: state.year, pop: 0, funds: state.funds }];
+        state.cars = []; state.trains = []; state.smokePuffs = []; state.tornado = null; state.monster = null;
+
+        for (let i = 0; i < data.grid.length; i++) {
+          const x = i % MAP_W, y = (i / MAP_W) | 0;
+          const d = data.grid[i];
+          const t = makeTile(x, y);
+          t.terrain = d[0]; t.bldg = d[1];
+          t.road = !!d[2]; t.rail = !!d[3]; t.powerLine = !!d[4];
+          t.originX = d[5]; t.originY = d[6];
+          t.bldgW = d[7]; t.bldgH = d[8];
+          t.level = d[9]; t.fireLife = d[10];
+          state.grid[i] = t;
+        }
+        state.aiMode = false;
+        resetAiPlanner();
+        document.getElementById("chk-autobudget").textContent = state.autoBudget ? "ON" : "OFF";
+        document.getElementById("chk-autobulldoze").textContent = state.autoBulldoze ? "ON" : "OFF";
+        computeWaterShoreBonus();
+        clampCamera();
+        recomputeAllSimulation();
+        updateHUD();
+        renderMinimap();
+      }
+
+      function saveCitySlot(name, overwriteId = null) {
+        try {
+          const payload = serializeCity(name);
+          state.cityName = payload.name;
+          const list = getSavedCities();
+          if (overwriteId) {
+            const idx = list.findIndex((c) => c.id === overwriteId);
+            if (idx !== -1) {
+              payload.id = overwriteId;
+              list[idx] = payload;
+            } else {
+              list.unshift(payload);
+            }
+          } else {
+            const existingIdx = list.findIndex((c) => c.name.toLowerCase() === payload.name.toLowerCase());
+            if (existingIdx !== -1) {
+              payload.id = list[existingIdx].id;
+              list[existingIdx] = payload;
+            } else {
+              list.unshift(payload);
+            }
+          }
+          writeSavedCities(list);
+          updateHUD();
+          audio.playClick(1.3);
+          pushTicker(`SAVED "${payload.name.toUpperCase()}" TO BROWSER STORAGE!`, "good", true);
+          return true;
+        } catch {
+          audio.playError();
+          pushTicker("SAVE FAILED: STORAGE QUOTA FULL OR UNAVAILABLE.", "alert", true);
+          return false;
+        }
+      }
+
+      function loadCitySlot(id) {
+        try {
+          const item = getSavedCities().find((c) => c.id === id);
+          if (!item) throw new Error("Missing slot");
+          applyCityData(item);
+          audio.playClick(1.2);
+          pushTicker(`LOADED "${state.cityName.toUpperCase()}" (${MONTHS[state.month]} ${state.year}).`, "good", true);
+          return true;
+        } catch {
+          audio.playError();
+          pushTicker("FAILED TO LOAD SAVED CITY.", "alert", true);
+          return false;
+        }
+      }
+
+      function deleteCitySlot(id) {
+        const list = getSavedCities().filter((c) => c.id !== id);
+        writeSavedCities(list);
+        if (id === "legacy_save") localStorage.removeItem(LEGACY_SAVE_KEY);
+        audio.playBulldoze();
+      }
+
+      function exportCityFile(slotData = null) {
+        const data = slotData || serializeCity(state.cityName);
+        const safe = (data.name || "city").toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-|-$/g, "") || "city";
+        const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${safe}.blockcity.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        audio.playClick(1.25);
+        pushTicker(`EXPORTED "${data.name.toUpperCase()}" AS .BLOCKCITY.JSON`, "good", true);
+      }
+
+      function importCityFile(file) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(reader.result);
+            applyCityData(data);
+            audio.playClick(1.25);
+            pushTicker(`IMPORTED "${state.cityName.toUpperCase()}" (${MONTHS[state.month]} ${state.year})!`, "good", true);
+            if (state.activeModal === "SAVES") closeModal();
+          } catch {
+            audio.playError();
+            pushTicker("INVALID CITY FILE (.JSON).", "alert", true);
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      // =======================================================================
+      // 4. BUILDING, BULLDOZING & PLACEMENT
+      // =======================================================================
+      function isZoneOrService(b) {
+        return b === BLDG.RES || b === BLDG.COM || b === BLDG.IND ||
+               b === BLDG.POLICE || b === BLDG.FIRE || b === BLDG.COAL ||
+               b === BLDG.SEAPORT || b === BLDG.STADIUM;
+      }
+
+      function isFlammable(t) {
+        if (t.bldg === BLDG.FIRE_TILE || t.bldg === BLDG.RUBBLE) return false;
+        if (t.bldg !== BLDG.NONE) return true;
+        return t.terrain === TERRAIN.TREE;
+      }
+
+      function destroyStructureAt(x, y, leaveRubble = true) {
+        if (!inBounds(x, y)) return false;
+        const t = tileAt(x, y);
+        if (t.bldg === BLDG.NONE) return false;
+        const ox = t.originX, oy = t.originY, w = t.bldgW, h = t.bldgH;
+        for (let dy = 0; dy < h; dy++) {
+          for (let dx = 0; dx < w; dx++) {
+            const tx = ox + dx, ty = oy + dy;
+            if (!inBounds(tx, ty)) continue;
+            const c = tileAt(tx, ty);
+            c.bldg = leaveRubble ? BLDG.RUBBLE : BLDG.NONE;
+            c.originX = tx; c.originY = ty;
+            c.bldgW = 1; c.bldgH = 1;
+            c.level = 0; c.powered = false; c.fireLife = 0;
+          }
+        }
+        return true;
+      }
+
+      function bulldozeTile(x, y, charge = true) {
+        if (!inBounds(x, y)) return false;
+        const t = tileAt(x, y);
+        if (t.bldg !== BLDG.NONE) {
+          const isStruct = t.bldgW > 1 || t.bldgH > 1;
+          const cost = isStruct ? t.bldgW * t.bldgH : 1;
+          if (charge && state.funds < cost) return false;
+          if (t.bldg === BLDG.RUBBLE || t.bldg === BLDG.PARK || t.bldg === BLDG.FIRE_TILE) {
+            t.bldg = BLDG.NONE; t.fireLife = 0;
+            if (charge) state.funds -= 1;
+            return true;
+          }
+          destroyStructureAt(t.originX, t.originY, false);
+          if (charge) state.funds -= cost;
+          return true;
+        }
+        if (t.road || t.rail || t.powerLine) {
+          if (charge && state.funds < 1) return false;
+          t.road = false; t.rail = false; t.powerLine = false; t.traffic = 0;
+          if (charge) state.funds -= 1;
+          return true;
+        }
+        if (t.terrain === TERRAIN.TREE) {
+          if (charge && state.funds < 1) return false;
+          t.terrain = TERRAIN.DIRT;
+          if (charge) state.funds -= 1;
+          return true;
+        }
+        return false;
+      }
+
+      function getFootprintOrigin(tx, ty, size) {
+        if (size === 1) return { ox: tx, oy: ty };
+        const half = size >> 1;
+        return { ox: tx - half, oy: ty - half };
+      }
+
+      function checkPlacement(tool, tx, ty) {
+        const { ox, oy } = getFootprintOrigin(tx, ty, tool.size);
+        let extraCost = 0;
+
+        if (tool.id === "QUERY") return { ok: inBounds(tx, ty), ox, oy, totalCost: 0, reason: "" };
+        if (tool.id === "BULL") {
+          if (!inBounds(tx, ty)) return { ok: false, ox, oy, totalCost: 0, reason: "Out of bounds" };
+          const t = tileAt(tx, ty);
+          const hasAny = t.bldg !== BLDG.NONE || t.road || t.rail || t.powerLine || t.terrain === TERRAIN.TREE;
+          return { ok: hasAny && state.funds >= 1, ox, oy, totalCost: 1, reason: hasAny ? "Insufficient funds" : "" };
+        }
+
+        if (tool.size === 1) {
+          if (!inBounds(tx, ty)) return { ok: false, ox, oy, totalCost: 0, reason: "Out of bounds" };
+          const t = tileAt(tx, ty);
+          if (t.bldg !== BLDG.NONE && !(state.autoBulldoze && t.bldg === BLDG.RUBBLE)) {
+            return { ok: false, ox, oy, totalCost: 0, reason: "Clear building first" };
+          }
+          if (tool.id === "PARK") {
+            if (t.terrain === TERRAIN.WATER || t.road || t.rail || t.powerLine || t.bldg !== BLDG.NONE) {
+              return { ok: false, ox, oy, totalCost: 0, reason: "Blocked tile" };
+            }
+            if (t.terrain === TERRAIN.TREE) {
+              if (!state.autoBulldoze) return { ok: false, ox, oy, totalCost: 0, reason: "Bulldoze trees first" };
+              extraCost += 1;
+            }
+          } else {
+            if (tool.id === "ROAD" && t.road) return { ok: false, ox, oy, totalCost: 0, reason: "" };
+            if (tool.id === "RAIL" && t.rail) return { ok: false, ox, oy, totalCost: 0, reason: "" };
+            if (tool.id === "POWER" && t.powerLine) return { ok: false, ox, oy, totalCost: 0, reason: "" };
+            if (t.terrain === TERRAIN.WATER) extraCost += tool.cost;
+            if (t.terrain === TERRAIN.TREE || t.bldg === BLDG.RUBBLE) {
+              if (!state.autoBulldoze) return { ok: false, ox, oy, totalCost: 0, reason: "Bulldoze first" };
+              extraCost += 1;
+            }
+          }
+          const total = tool.cost + extraCost;
+          if (state.funds < total) return { ok: false, ox, oy, totalCost: total, reason: "Insufficient funds!" };
+          return { ok: true, ox, oy, totalCost: total, reason: "" };
+        }
+
+        for (let dy = 0; dy < tool.size; dy++) {
+          for (let dx = 0; dx < tool.size; dx++) {
+            const cx = ox + dx, cy = oy + dy;
+            if (!inBounds(cx, cy)) return { ok: false, ox, oy, totalCost: 0, reason: "Out of bounds" };
+            const t = tileAt(cx, cy);
+            if (t.terrain === TERRAIN.WATER) return { ok: false, ox, oy, totalCost: 0, reason: "Cannot build on water" };
+            if (t.bldg !== BLDG.NONE && t.bldg !== BLDG.RUBBLE) {
+              return { ok: false, ox, oy, totalCost: 0, reason: "Obstructed by building" };
+            }
+            if (t.road || t.rail || t.powerLine || t.terrain === TERRAIN.TREE || t.bldg === BLDG.RUBBLE) {
+              if (!state.autoBulldoze) return { ok: false, ox, oy, totalCost: 0, reason: "Clear obstacles first" };
+              extraCost += 1;
+            }
+          }
+        }
+
+        if (tool.id === "SEAPORT") {
+          let touchesWater = false;
+          for (let dy = -1; dy <= tool.size; dy++) {
+            for (let dx = -1; dx <= tool.size; dx++) {
+              if (dx >= 0 && dx < tool.size && dy >= 0 && dy < tool.size) continue;
+              const cx = ox + dx, cy = oy + dy;
+              if (inBounds(cx, cy) && tileAt(cx, cy).terrain === TERRAIN.WATER) touchesWater = true;
+            }
+          }
+          if (!touchesWater) return { ok: false, ox, oy, totalCost: 0, reason: "Seaport must touch water!" };
+        }
+
+        const total = tool.cost + extraCost;
+        if (state.funds < total) return { ok: false, ox, oy, totalCost: total, reason: "Insufficient funds!" };
+        return { ok: true, ox, oy, totalCost: total, reason: "" };
+      }
+
+      function applyToolAt(tx, ty, fromDrag = false) {
+        const tool = TOOLS[state.toolIdx];
+        if (!inBounds(tx, ty)) return;
+
+        if (tool.id === "QUERY") {
+          if (!fromDrag) { openQueryModal(tx, ty); audio.playMenu(); }
+          return;
+        }
+        if (tool.id === "BULL") {
+          if (bulldozeTile(tx, ty, true)) {
+            audio.playBulldoze();
+            updatePowerGrid();
+            updateHUD();
+          } else if (!fromDrag) audio.playError();
+          return;
+        }
+
+        const chk = checkPlacement(tool, tx, ty);
+        if (!chk.ok) {
+          if (!fromDrag && chk.reason) {
+            audio.playError();
+            pushTicker(chk.reason.toUpperCase(), "alert", true);
+          }
+          return;
+        }
+
+        state.funds -= chk.totalCost;
+        if (tool.size === 1) {
+          const t = tileAt(tx, ty);
+          if (t.terrain === TERRAIN.TREE) t.terrain = TERRAIN.DIRT;
+          if (t.bldg === BLDG.RUBBLE) t.bldg = BLDG.NONE;
+          if (tool.id === "ROAD") t.road = true;
+          else if (tool.id === "RAIL") t.rail = true;
+          else if (tool.id === "POWER") t.powerLine = true;
+          else if (tool.id === "PARK") {
+            t.bldg = BLDG.PARK; t.originX = tx; t.originY = ty; t.bldgW = 1; t.bldgH = 1;
+          }
+          audio.playClick(tool.id === "POWER" ? 1.25 : 1.0);
+        } else {
+          const bMap = {
+            RES: BLDG.RES, COM: BLDG.COM, IND: BLDG.IND,
+            POLICE: BLDG.POLICE, FIRE: BLDG.FIRE, COAL: BLDG.COAL,
+            SEAPORT: BLDG.SEAPORT, STADIUM: BLDG.STADIUM
+          };
+          const bt = bMap[tool.id];
+          for (let dy = 0; dy < tool.size; dy++) {
+            for (let dx = 0; dx < tool.size; dx++) {
+              const t = tileAt(chk.ox + dx, chk.oy + dy);
+              t.terrain = TERRAIN.DIRT;
+              t.road = false; t.rail = false; t.powerLine = false;
+              t.bldg = bt;
+              t.originX = chk.ox; t.originY = chk.oy;
+              t.bldgW = tool.size; t.bldgH = tool.size;
+              t.level = 0; t.powered = false; t.fireLife = 0;
+            }
+          }
+          audio.playClick(0.85);
+        }
+
+        updatePowerGrid();
+        updateHUD();
+      }
+
+      // =======================================================================
+      // 5. SIMULATION ENGINE
+      // =======================================================================
+      function updatePowerGrid() {
+        let coalCount = 0;
+        const queue = [];
+        const visited = new Uint8Array(MAP_W * MAP_H);
+
+        for (let i = 0; i < MAP_W * MAP_H; i++) {
+          const t = state.grid[i];
+          t.powered = false;
+          if (t.bldg === BLDG.COAL && t.x === t.originX && t.y === t.originY) {
+            coalCount++;
+            for (let dy = 0; dy < t.bldgH; dy++) {
+              for (let dx = 0; dx < t.bldgW; dx++) {
+                const idx = (t.y + dy) * MAP_W + (t.x + dx);
+                if (!visited[idx]) { visited[idx] = 1; queue.push(idx); }
+              }
+            }
+          }
+        }
+
+        state.powerCapacity = coalCount * 240;
+        let used = 0, head = 0, overload = false;
+
+        while (head < queue.length) {
+          const idx = queue[head++];
+          const t = state.grid[idx];
+          if (t.bldg !== BLDG.COAL && isZoneOrService(t.bldg)) {
+            if (used < state.powerCapacity) { t.powered = true; used++; }
+            else { overload = true; continue; }
+          } else {
+            t.powered = true;
+            if (t.powerLine) used++;
+          }
+          if (used >= state.powerCapacity && coalCount > 0) overload = true;
+
+          for (let d = 0; d < 4; d++) {
+            const nx = t.x + DIRS[d][0], ny = t.y + DIRS[d][1];
+            if (!inBounds(nx, ny)) continue;
+            const nIdx = ny * MAP_W + nx;
+            if (visited[nIdx]) continue;
+            const nt = state.grid[nIdx];
+            if (nt.powerLine || isZoneOrService(nt.bldg)) {
+              visited[nIdx] = 1;
+              queue.push(nIdx);
+            }
+          }
+        }
+
+        for (let i = 0; i < MAP_W * MAP_H; i++) {
+          const t = state.grid[i];
+          if (isZoneOrService(t.bldg) && (t.x !== t.originX || t.y !== t.originY)) {
+            t.powered = tileAt(t.originX, t.originY).powered;
+          }
+        }
+        state.powerUsed = used;
+        state.powerOverload = overload;
+      }
+
+      function updateEnvironmentAndServices() {
+        const halfW = MAP_W / 2, halfH = MAP_H / 2;
+        for (let i = 0; i < MAP_W * MAP_H; i++) {
+          const t = state.grid[i];
+          t.pollution = 0;
+          t.fireProtect = false;
+          t.policeProtect = false;
+          const distCenter = Math.hypot(t.x - halfW, t.y - halfH);
+          t.landValue = Math.max(4, Math.round(30 - distCenter * 0.42)) + state.waterBonus[i];
+          if (t.terrain === TERRAIN.TREE) t.landValue += 5;
+          if (t.bldg === BLDG.PARK) t.landValue += 10;
+        }
+
+        for (let y = 0; y < MAP_H; y++) {
+          for (let x = 0; x < MAP_W; x++) {
+            const t = tileAt(x, y);
+            if (t.road && t.traffic > 20) {
+              const p = Math.min(18, (t.traffic / 12) | 0);
+              for (let dy = -2; dy <= 2; dy++) {
+                for (let dx = -2; dx <= 2; dx++) {
+                  if (inBounds(x + dx, y + dy)) {
+                    tileAt(x + dx, y + dy).pollution += Math.max(0, p - (Math.abs(dx) + Math.abs(dy)) * 4);
+                  }
+                }
+              }
+            }
+            if (t.bldg === BLDG.PARK) {
+              for (let dy = -3; dy <= 3; dy++) {
+                for (let dx = -3; dx <= 3; dx++) {
+                  if (!inBounds(x + dx, y + dy)) continue;
+                  const nt = tileAt(x + dx, y + dy);
+                  const d = Math.abs(dx) + Math.abs(dy);
+                  if (d <= 3) {
+                    nt.landValue += 8 - d * 2;
+                    nt.pollution = Math.max(0, nt.pollution - (6 - d));
+                  }
+                }
+              }
+            }
+
+            if (t.x !== t.originX || t.y !== t.originY) continue;
+            const cx = t.x + (t.bldgW >> 1), cy = t.y + (t.bldgH >> 1);
+
+            if (t.bldg === BLDG.COAL) {
+              for (let dy = -9; dy <= 9; dy++) {
+                for (let dx = -9; dx <= 9; dx++) {
+                  if (!inBounds(cx + dx, cy + dy)) continue;
+                  const d = Math.hypot(dx, dy);
+                  if (d <= 9) tileAt(cx + dx, cy + dy).pollution += Math.round((9 - d) * 6.5);
+                }
+              }
+            } else if (t.bldg === BLDG.IND && t.level > 0) {
+              const str = 3 + t.level * 4, rad = 4 + t.level;
+              for (let dy = -rad; dy <= rad; dy++) {
+                for (let dx = -rad; dx <= rad; dx++) {
+                  if (!inBounds(cx + dx, cy + dy)) continue;
+                  const d = Math.hypot(dx, dy);
+                  if (d <= rad) tileAt(cx + dx, cy + dy).pollution += Math.round(((rad - d) / rad) * str * 3);
+                }
+              }
+            } else if (t.bldg === BLDG.POLICE && t.powered) {
+              for (let dy = -12; dy <= 12; dy++) {
+                for (let dx = -12; dx <= 12; dx++) {
+                  if (!inBounds(cx + dx, cy + dy)) continue;
+                  const d = Math.hypot(dx, dy);
+                  if (d <= 12) {
+                    const nt = tileAt(cx + dx, cy + dy);
+                    nt.policeProtect = true;
+                    nt.landValue += Math.round((12 - d) * 0.75);
+                  }
+                }
+              }
+            } else if (t.bldg === BLDG.FIRE && t.powered) {
+              for (let dy = -12; dy <= 12; dy++) {
+                for (let dx = -12; dx <= 12; dx++) {
+                  if (inBounds(cx + dx, cy + dy) && Math.hypot(dx, dy) <= 12) {
+                    tileAt(cx + dx, cy + dy).fireProtect = true;
+                  }
+                }
+              }
+            } else if (t.bldg === BLDG.STADIUM && t.powered) {
+              for (let dy = -9; dy <= 9; dy++) {
+                for (let dx = -9; dx <= 9; dx++) {
+                  if (!inBounds(cx + dx, cy + dy)) continue;
+                  const d = Math.hypot(dx, dy);
+                  if (d <= 9) tileAt(cx + dx, cy + dy).landValue += Math.round((9 - d) * 1.4);
+                }
+              }
+            }
+          }
+        }
+
+        for (let i = 0; i < MAP_W * MAP_H; i++) {
+          const t = state.grid[i];
+          t.pollution = Math.min(255, t.pollution);
+          t.crime = t.policeProtect ? 4 : Math.max(8, 28 - (t.landValue >> 1));
+          t.landValue = Math.max(0, Math.min(100, t.landValue - Math.round(t.pollution * 0.65) - (t.policeProtect ? 0 : 4)));
+        }
+      }
+
+      function findAdjacentTransit(ox, oy, w, h) {
+        const roads = [], rails = [];
+        for (let dy = -2; dy <= h + 1; dy++) {
+          for (let dx = -2; dx <= w + 1; dx++) {
+            if (dx >= 0 && dx < w && dy >= 0 && dy < h) continue;
+            const tx = ox + dx, ty = oy + dy;
+            if (!inBounds(tx, ty)) continue;
+            const t = tileAt(tx, ty);
+            if (t.road) roads.push(t);
+            if (t.rail) rails.push(t);
+          }
+        }
+        return { roads, rails };
+      }
+
+      function updateTraffic() {
+        for (let i = 0; i < MAP_W * MAP_H; i++) state.grid[i].traffic = 0;
+
+        const roadStarts = [];
+        for (let y = 0; y < MAP_H; y++) {
+          for (let x = 0; x < MAP_W; x++) {
+            const t = tileAt(x, y);
+            if (t.x !== t.originX || t.y !== t.originY) continue;
+            if ((t.bldg === BLDG.RES || t.bldg === BLDG.COM || t.bldg === BLDG.IND) && t.powered && t.level > 0) {
+              const { roads, rails } = findAdjacentTransit(t.x, t.y, t.bldgW, t.bldgH);
+              if (roads.length > 0) {
+                const weight = rails.length > 0 ? t.level * 12 : t.level * 22;
+                roadStarts.push({ tile: roads[0], weight, bldg: t.bldg });
+              }
+            }
+          }
+        }
+
+        const visited = new Int16Array(MAP_W * MAP_H);
+        for (let s = 0; s < roadStarts.length; s++) {
+          const start = roadStarts[s];
+          const stamp = s + 1;
+          const q = [start.tile.y * MAP_W + start.tile.x];
+          visited[q[0]] = stamp;
+          let head = 0, connectedOther = false;
+          const touched = [];
+
+          while (head < q.length && head < 72) {
+            const cur = state.grid[q[head++]];
+            touched.push(cur);
+            for (let d = 0; d < 4; d++) {
+              const nx = cur.x + DIRS[d][0], ny = cur.y + DIRS[d][1];
+              if (!inBounds(nx, ny)) continue;
+              const nt = state.grid[ny * MAP_W + nx];
+              if ((nt.bldg === BLDG.RES || nt.bldg === BLDG.COM || nt.bldg === BLDG.IND || nt.bldg === BLDG.SEAPORT || nt.bldg === BLDG.STADIUM) && nt.bldg !== start.bldg && nt.powered) {
+                connectedOther = true;
+              }
+              const nIdx = ny * MAP_W + nx;
+              if (nt.road && visited[nIdx] !== stamp) { visited[nIdx] = stamp; q.push(nIdx); }
+            }
+          }
+          const factor = connectedOther ? 1.0 : 0.35;
+          for (let k = 0; k < touched.length; k++) {
+            touched[k].traffic = Math.min(255, touched[k].traffic + Math.round(start.weight * factor * Math.max(0.25, 1 - k / 60)));
+          }
+        }
+
+        let congested = 0;
+        for (let i = 0; i < MAP_W * MAP_H; i++) {
+          if (state.grid[i].road && state.grid[i].traffic >= 115) congested++;
+        }
+        state.congestionCount = congested;
+        if (congested >= 6 && state.tickCount - state.lastTrafficAlertTick > 90) {
+          state.lastTrafficAlertTick = state.tickCount;
+          audio.playTrafficChime();
+          pushTicker("TRAFFIC REPORT: HEAVY GRIDLOCK DETECTED! ADD RAIL LINES OR PARALLEL ROADS.", "warn", true);
+        }
+      }
+
+      function updateVehiclesAndSmoke() {
+        const desiredCars = Math.min(90, Math.max(0, Math.floor(state.population / 20) + (state.congestionCount > 0 ? 14 : 0)));
+        if (state.cars.length < desiredCars) {
+          for (let tries = 0; tries < 10; tries++) {
+            const rx = (Math.random() * MAP_W) | 0, ry = (Math.random() * MAP_H) | 0;
+            const t = tileAt(rx, ry);
+            if (t.road && t.traffic > 5) {
+              state.cars.push({
+                tx: rx, ty: ry, prog: 0.5, dir: (Math.random() * 4) | 0,
+                col: ["#ef4444","#facc15","#f8fafc","#38bdf8","#fb923c"][(Math.random() * 5) | 0],
+                life: 60 + ((Math.random() * 70) | 0)
+              });
+              break;
+            }
+          }
+        }
+
+        for (let i = state.cars.length - 1; i >= 0; i--) {
+          const c = state.cars[i];
+          if (!inBounds(c.tx, c.ty) || !tileAt(c.tx, c.ty).road || c.life <= 0) {
+            state.cars.splice(i, 1);
+            continue;
+          }
+          const spd = tileAt(c.tx, c.ty).traffic > 120 ? 0.06 : 0.12;
+          c.prog += spd;
+          if (c.prog >= 1) {
+            c.prog -= 1; c.life--;
+            c.tx += DIRS[c.dir][0]; c.ty += DIRS[c.dir][1];
+            if (!inBounds(c.tx, c.ty) || !tileAt(c.tx, c.ty).road) { state.cars.splice(i, 1); continue; }
+            const valid = [], opp = c.dir ^ 1;
+            for (let d = 0; d < 4; d++) {
+              const nx = c.tx + DIRS[d][0], ny = c.ty + DIRS[d][1];
+              if (inBounds(nx, ny) && tileAt(nx, ny).road) valid.push(d);
+            }
+            if (!valid.length) { state.cars.splice(i, 1); continue; }
+            const nonOpp = valid.filter((d) => d !== opp);
+            const pool = nonOpp.length ? nonOpp : valid;
+            if (!pool.includes(c.dir) || Math.random() < 0.25) c.dir = pool[(Math.random() * pool.length) | 0];
+          }
+        }
+
+        if (state.trains.length < 6 && (state.animFrame % 24 === 0)) {
+          for (let tries = 0; tries < 8; tries++) {
+            const rx = (Math.random() * MAP_W) | 0, ry = (Math.random() * MAP_H) | 0;
+            if (tileAt(rx, ry).rail) {
+              state.trains.push({ tx: rx, ty: ry, prog: 0.5, dir: (Math.random() * 4) | 0, life: 110 });
+              break;
+            }
+          }
+        }
+        for (let i = state.trains.length - 1; i >= 0; i--) {
+          const tr = state.trains[i];
+          if (!inBounds(tr.tx, tr.ty) || !tileAt(tr.tx, tr.ty).rail || tr.life <= 0) {
+            state.trains.splice(i, 1);
+            continue;
+          }
+          tr.prog += 0.14;
+          if (tr.prog >= 1) {
+            tr.prog -= 1; tr.life--;
+            tr.tx += DIRS[tr.dir][0]; tr.ty += DIRS[tr.dir][1];
+            if (!inBounds(tr.tx, tr.ty) || !tileAt(tr.tx, tr.ty).rail) { state.trains.splice(i, 1); continue; }
+            const valid = [], opp = tr.dir ^ 1;
+            for (let d = 0; d < 4; d++) {
+              const nx = tr.tx + DIRS[d][0], ny = tr.ty + DIRS[d][1];
+              if (inBounds(nx, ny) && tileAt(nx, ny).rail) valid.push(d);
+            }
+            if (!valid.length) { state.trains.splice(i, 1); continue; }
+            const nonOpp = valid.filter((d) => d !== opp);
+            const pool = nonOpp.length ? nonOpp : valid;
+            if (!pool.includes(tr.dir)) tr.dir = pool[(Math.random() * pool.length) | 0];
+          }
+        }
+
+        if (state.animFrame % 12 === 0) {
+          for (let y = 0; y < MAP_H; y++) {
+            for (let x = 0; x < MAP_W; x++) {
+              const t = tileAt(x, y);
+              if (t.x !== t.originX || t.y !== t.originY) continue;
+              if (t.bldg === BLDG.COAL || (t.bldg === BLDG.IND && t.level >= 3 && t.powered)) {
+                if (state.smokePuffs.length < 110 && Math.random() < 0.45) {
+                  state.smokePuffs.push({
+                    wx: t.x + (t.bldg === BLDG.COAL ? 1.1 : 0.8),
+                    wy: t.y + (t.bldg === BLDG.COAL ? 0.6 : 0.5),
+                    life: 30, maxLife: 30
+                  });
+                }
+              }
+            }
+          }
+        }
+        for (let i = state.smokePuffs.length - 1; i >= 0; i--) {
+          const s = state.smokePuffs[i];
+          s.wx += 0.015; s.wy -= 0.025; s.life--;
+          if (s.life <= 0) state.smokePuffs.splice(i, 1);
+        }
+      }
+
+      function setZoneLevel(anchor, newLvl) {
+        const lvl = Math.max(0, Math.min(4, newLvl));
+        for (let dy = 0; dy < anchor.bldgH; dy++) {
+          for (let dx = 0; dx < anchor.bldgW; dx++) {
+            tileAt(anchor.x + dx, anchor.y + dy).level = lvl;
+          }
+        }
+      }
+
+      function updateZonesAndDemand() {
+        const resPopByLvl = [0, 16, 48, 120, 260];
+        const jobPopByLvl = [0, 14, 42, 100, 220];
+        let rTotal = 0, cTotal = 0, iTotal = 0, seaports = 0, stadiums = 0, unpowered = 0;
+        const zones = [];
+
+        for (let y = 0; y < MAP_H; y++) {
+          for (let x = 0; x < MAP_W; x++) {
+            const t = tileAt(x, y);
+            if (t.x !== t.originX || t.y !== t.originY) continue;
+            if (t.bldg === BLDG.RES || t.bldg === BLDG.COM || t.bldg === BLDG.IND) {
+              zones.push(t);
+              if (!t.powered) unpowered++;
+              if (t.bldg === BLDG.RES) rTotal += resPopByLvl[t.level];
+              if (t.bldg === BLDG.COM) cTotal += jobPopByLvl[t.level];
+              if (t.bldg === BLDG.IND) iTotal += jobPopByLvl[t.level];
+            } else if (t.bldg === BLDG.SEAPORT && t.powered) seaports++;
+            else if (t.bldg === BLDG.STADIUM && t.powered) stadiums++;
+          }
+        }
+
+        state.resPop = rTotal; state.comPop = cTotal; state.indPop = iTotal;
+        state.population = rTotal + Math.round((cTotal + iTotal) * 0.25);
+
+        const taxPen = (state.taxRate - 7) * 7;
+        state.rDemand = Math.max(-100, Math.min(100, Math.round(((cTotal + iTotal + 80) - rTotal * 0.85) * 0.55 - taxPen)));
+        state.cDemand = Math.max(-100, Math.min(100, Math.round(((rTotal * 0.48 + 55 + stadiums * 140) - cTotal) * 0.65 - taxPen)));
+        state.iDemand = Math.max(-100, Math.min(100, Math.round(((rTotal * 0.45 + 70 + seaports * 220) - iTotal) * 0.6 - taxPen * 0.8)));
+
+        for (let i = 0; i < zones.length; i++) {
+          const z = zones[i];
+          if (Math.random() > 0.22) continue;
+          const transit = findAdjacentTransit(z.x, z.y, z.bldgW, z.bldgH);
+          const hasTransit = transit.roads.length > 0 || transit.rails.length > 0;
+          const avgTraffic = transit.roads.length > 0 ? transit.roads[0].traffic : 0;
+          const demand = z.bldg === BLDG.RES ? state.rDemand : (z.bldg === BLDG.COM ? state.cDemand : state.iDemand);
+
+          if (!z.powered || !hasTransit) {
+            if (z.level > 0 && Math.random() < 0.08) setZoneLevel(z, z.level - 1);
+            continue;
+          }
+          if (demand < -25 && z.level > 1 && Math.random() < 0.15) {
+            setZoneLevel(z, z.level - 1);
+            continue;
+          }
+          if (demand > 5 && z.level < 4) {
+            let maxLvl = 4;
+            if (z.bldg === BLDG.RES) {
+              if (z.landValue < 10) maxLvl = 1;
+              else if (z.landValue < 20) maxLvl = 2;
+              else if (z.landValue < 32) maxLvl = 3;
+            } else if (z.bldg === BLDG.COM) {
+              if (state.population < 80) maxLvl = 1;
+              else if (state.population < 250 || z.landValue < 16) maxLvl = 2;
+              else if (state.population < 600) maxLvl = 3;
+            }
+            if (avgTraffic > 170) maxLvl = Math.min(maxLvl, 2);
+            if (z.level < maxLvl && Math.random() < 0.35 + demand * 0.004) setZoneLevel(z, z.level + 1);
+          }
+        }
+
+        if (unpowered >= 3 && state.tickCount % 60 === 0) {
+          pushTicker("UNPOWERED ZONES DETECTED · CONNECT POWER LINES TO A COAL PLANT", "warn");
+        }
+        if (state.powerOverload && state.tickCount % 55 === 0) {
+          pushTicker("BROWNOUT WARNING: POWER GRID OVERLOADED! BUILD ANOTHER COAL PLANT", "alert", true);
+        }
+      }
+
+      function runAnnualBudget() {
+        let roads = 0, bridges = 0, rails = 0, police = 0, fire = 0, coal = 0, special = 0;
+        for (let i = 0; i < MAP_W * MAP_H; i++) {
+          const t = state.grid[i];
+          if (t.road) { if (t.terrain === TERRAIN.WATER) bridges++; else roads++; }
+          if (t.rail) rails++;
+          if (t.x === t.originX && t.y === t.originY) {
+            if (t.bldg === BLDG.POLICE) police++;
+            else if (t.bldg === BLDG.FIRE) fire++;
+            else if (t.bldg === BLDG.COAL) coal++;
+            else if (t.bldg === BLDG.SEAPORT || t.bldg === BLDG.STADIUM) special++;
+          }
+        }
+        const taxBase = state.resPop * 0.65 + (state.comPop + state.indPop) * 0.45;
+        const taxIncome = Math.round(taxBase * (state.taxRate / 100) * 4.5);
+        const roadMaint = roads * 1 + bridges * 2;
+        const railMaint = rails * 1;
+        const serviceMaint = (police + fire) * 100 + coal * 150 + special * 100;
+        const net = taxIncome - roadMaint - railMaint - serviceMaint;
+
+        state.funds += net;
+        state.lastBudget = { taxIncome, roadMaint, railMaint, serviceMaint, net };
+        state.history.push({ year: state.year, pop: state.population, funds: state.funds });
+        if (state.history.length > 50) state.history.shift();
+
+        const sign = net >= 0 ? "+" : "-";
+        pushTicker(
+          `ANNUAL BUDGET (${state.year}): TAXES +$${taxIncome} · MAINT -$${roadMaint + railMaint + serviceMaint} · NET ${sign}$${Math.abs(net)}`,
+          net >= 0 ? "good" : "alert",
+          true
+        );
+
+        if (!state.autoBudget || state.funds < 0) openBudgetModal();
+      }
+
+      function igniteTile(x, y) {
+        if (!inBounds(x, y)) return false;
+        const t = tileAt(x, y);
+        if (!isFlammable(t)) return false;
+        if (t.bldg !== BLDG.NONE && t.bldgW > 1) destroyStructureAt(t.originX, t.originY, true);
+        t.terrain = TERRAIN.DIRT;
+        t.road = false; t.rail = false; t.powerLine = false;
+        t.bldg = BLDG.FIRE_TILE;
+        t.originX = x; t.originY = y; t.bldgW = 1; t.bldgH = 1;
+        t.fireLife = 16 + ((Math.random() * 14) | 0);
+        return true;
+      }
+
+      function triggerFireDisaster() {
+        const candidates = [];
+        for (let i = 0; i < MAP_W * MAP_H; i++) {
+          const t = state.grid[i];
+          if (t.bldg !== BLDG.NONE && t.bldg !== BLDG.RUBBLE && t.bldg !== BLDG.FIRE_TILE) candidates.push(t);
+        }
+        if (!candidates.length) {
+          for (let i = 0; i < MAP_W * MAP_H; i++) if (state.grid[i].terrain === TERRAIN.TREE) candidates.push(state.grid[i]);
+        }
+        if (!candidates.length) { pushTicker("NOTHING FLAMMABLE TO BURN!", "warn", true); return; }
+        const target = candidates[(Math.random() * candidates.length) | 0];
+        igniteTile(target.x, target.y);
+        centerCameraOn(target.x, target.y);
+        updatePowerGrid();
+        audio.playSiren();
+        pushTicker(`EMERGENCY: FIRE OUTBREAK REPORTED AT (${target.x}, ${target.y})!`, "alert", true);
+      }
+
+      function triggerTornadoDisaster() {
+        const sx = 12 + Math.random() * (MAP_W - 24), sy = 12 + Math.random() * (MAP_H - 24);
+        state.tornado = {
+          x: sx, y: sy,
+          vx: (Math.random() < 0.5 ? -1 : 1) * (0.4 + Math.random() * 0.35),
+          vy: (Math.random() < 0.5 ? -1 : 1) * (0.3 + Math.random() * 0.35),
+          life: 75
+        };
+        centerCameraOn(sx | 0, sy | 0);
+        audio.playSiren();
+        pushTicker("WEATHER ALERT: TORNADO TOUCHDOWN! SEEK SHELTER IMMEDIATELY!", "alert", true);
+      }
+
+      function triggerMonsterDisaster() {
+        const sx = 10 + Math.random() * (MAP_W - 20), sy = 10 + Math.random() * (MAP_H - 20);
+        state.monster = { x: sx, y: sy, vx: 0, vy: 0, life: 85, stepPhase: 0 };
+        centerCameraOn(sx | 0, sy | 0);
+        audio.playSiren();
+        pushTicker("CITY EMERGENCY: GIANT MONSTER STOMPING THROUGH THE METRO!", "alert", true);
+      }
+
+      function updateDisasters() {
+        let changed = false;
+        const fires = [];
+        for (let i = 0; i < MAP_W * MAP_H; i++) if (state.grid[i].bldg === BLDG.FIRE_TILE) fires.push(state.grid[i]);
+
+        for (const f of fires) {
+          f.fireLife -= f.fireProtect ? 5 : 1;
+          if (!f.fireProtect && Math.random() < 0.22) {
+            const d = DIRS[(Math.random() * 4) | 0];
+            if (igniteTile(f.x + d[0], f.y + d[1])) changed = true;
+          }
+          if (f.fireLife <= 0) {
+            f.bldg = f.fireProtect ? BLDG.NONE : BLDG.RUBBLE;
+            f.fireLife = 0;
+            changed = true;
+          }
+        }
+
+        if (state.tornado) {
+          const tor = state.tornado;
+          tor.life--;
+          tor.vx = Math.max(-0.85, Math.min(0.85, tor.vx + (Math.random() - 0.5) * 0.25));
+          tor.vy = Math.max(-0.85, Math.min(0.85, tor.vy + (Math.random() - 0.5) * 0.25));
+          tor.x += tor.vx; tor.y += tor.vy;
+          const tx = tor.x | 0, ty = tor.y | 0;
+          for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              const cx = tx + dx, cy = ty + dy;
+              if (!inBounds(cx, cy)) continue;
+              const ct = tileAt(cx, cy);
+              if (ct.bldg !== BLDG.NONE && ct.bldg !== BLDG.RUBBLE && ct.bldg !== BLDG.FIRE_TILE) {
+                destroyStructureAt(ct.originX, ct.originY, true); changed = true; audio.playBulldoze();
+              } else if (ct.road || ct.rail || ct.powerLine || ct.terrain === TERRAIN.TREE) {
+                ct.road = false; ct.rail = false; ct.powerLine = false;
+                if (ct.terrain === TERRAIN.TREE) ct.terrain = TERRAIN.DIRT;
+                ct.bldg = BLDG.RUBBLE; changed = true;
+              }
+            }
+          }
+          if (tor.life <= 0 || !inBounds(tx, ty)) {
+            state.tornado = null;
+            pushTicker("THE TORNADO HAS DISSIPATED.", "news");
+          }
+        }
+
+        if (state.monster) {
+          const mon = state.monster;
+          mon.life--; mon.stepPhase++;
+          if (mon.stepPhase % 6 === 1) {
+            let best = 9999, gx = MAP_W / 2, gy = MAP_H / 2;
+            for (let tries = 0; tries < 30; tries++) {
+              const rx = (Math.random() * MAP_W) | 0, ry = (Math.random() * MAP_H) | 0;
+              const rt = tileAt(rx, ry);
+              if (rt.bldg !== BLDG.NONE && rt.bldg !== BLDG.RUBBLE) {
+                const d = Math.hypot(rx - mon.x, ry - mon.y);
+                if (d < best) { best = d; gx = rx; gy = ry; }
+              }
+            }
+            const ang = Math.atan2(gy - mon.y, gx - mon.x) + (Math.random() - 0.5) * 0.6;
+            mon.vx = Math.cos(ang) * 0.6; mon.vy = Math.sin(ang) * 0.6;
+          }
+          mon.x += mon.vx; mon.y += mon.vy;
+          const tx = mon.x | 0, ty = mon.y | 0;
+          for (let dy = 0; dy <= 1; dy++) {
+            for (let dx = 0; dx <= 1; dx++) {
+              const cx = tx + dx, cy = ty + dy;
+              if (!inBounds(cx, cy)) continue;
+              const ct = tileAt(cx, cy);
+              if (ct.bldg !== BLDG.NONE && ct.bldg !== BLDG.RUBBLE && ct.bldg !== BLDG.FIRE_TILE) {
+                destroyStructureAt(ct.originX, ct.originY, true); changed = true; audio.playBulldoze();
+              } else if (ct.road || ct.rail || ct.powerLine) {
+                ct.road = false; ct.rail = false; ct.powerLine = false;
+                ct.bldg = BLDG.RUBBLE; changed = true;
+              }
+            }
+          }
+          if (Math.random() < 0.25) {
+            if (igniteTile(tx + (((Math.random() * 5) | 0) - 2), ty + (((Math.random() * 5) | 0) - 2))) changed = true;
+          }
+          if (mon.life <= 0 || !inBounds(tx, ty)) {
+            state.monster = null;
+            pushTicker("THE MONSTER RETREATED BACK TO THE DEEP!", "good", true);
+          }
+        }
+        if (changed) updatePowerGrid();
+      }
+
+      function recomputeAllSimulation() {
+        updatePowerGrid();
+        updateEnvironmentAndServices();
+        updateTraffic();
+        updateZonesAndDemand();
+        computeEcoScore();
+      }
+
+      // =======================================================================
+      // 5B. AI SUSTAINABLE CITY MODE (ECO-MAYOR)
+      // =======================================================================
+      const aiPlanner = {
+        civicCenter: null,
+        indHub: null,
+        powerHubs: [],
+        lastCongestionFixTick: -999,
+        lastParkTick: -999,
+        announcedMilestones: new Set()
+      };
+
+      function resetAiPlanner() {
+        aiPlanner.civicCenter = null;
+        aiPlanner.indHub = null;
+        aiPlanner.powerHubs = [];
+        aiPlanner.lastCongestionFixTick = -999;
+        aiPlanner.lastParkTick = -999;
+        aiPlanner.announcedMilestones.clear();
+        state.aiPhase = state.aiMode ? "Surveying region" : "Idle";
+      }
+
+      function aiEstimateBudget() {
+        let roads = 0, bridges = 0, rails = 0, police = 0, fire = 0, coal = 0, special = 0;
+        for (let i = 0; i < MAP_W * MAP_H; i++) {
+          const t = state.grid[i];
+          if (t.road) { if (t.terrain === TERRAIN.WATER) bridges++; else roads++; }
+          if (t.rail) rails++;
+          if (t.x === t.originX && t.y === t.originY) {
+            if (t.bldg === BLDG.POLICE) police++;
+            else if (t.bldg === BLDG.FIRE) fire++;
+            else if (t.bldg === BLDG.COAL) coal++;
+            else if (t.bldg === BLDG.SEAPORT || t.bldg === BLDG.STADIUM) special++;
+          }
+        }
+        const taxBase = state.resPop * 0.65 + (state.comPop + state.indPop) * 0.45;
+        const projectedIncome = Math.round(taxBase * (state.taxRate / 100) * 4.5);
+        const totalMaint = roads + bridges * 2 + rails + (police + fire) * 100 + coal * 150 + special * 100;
+        return { taxBase, totalMaint, projectedIncome, projectedNet: projectedIncome - totalMaint };
+      }
+
+      function aiOptimizeTaxRate(budget) {
+        const avgDemand = (state.rDemand + state.cDemand + state.iDemand) / 3;
+        const maxGrowthRate = Math.max(8, Math.min(12, state.taxRate + Math.floor((avgDemand - 12) / 7)));
+
+        if (budget.taxBase < 300) {
+          state.taxRate = 8;
+          return;
+        }
+
+        const targetSurplus = Math.max(120, Math.round(budget.totalMaint * 0.25));
+        const targetIncome = budget.totalMaint + targetSurplus;
+        const neededRate = Math.ceil(targetIncome / (budget.taxBase * 0.045));
+
+        let desired = Math.max(8, Math.min(12, neededRate));
+        if (budget.projectedNet > budget.totalMaint * 0.5 && state.funds > 8000) {
+          desired = Math.max(8, desired - 1);
+        }
+        if (desired > maxGrowthRate && budget.projectedNet >= 0 && state.funds >= 2500) {
+          desired = Math.max(8, maxGrowthRate);
+        }
+        state.taxRate = Math.max(7, Math.min(12, desired));
+      }
+
+      function computeEcoScore() {
+        let rcCount = 0, rcPolSum = 0, parkCount = 0, treeCount = 0, zoneCount = 0, railZoneCount = 0;
+        for (let i = 0; i < MAP_W * MAP_H; i++) {
+          const t = state.grid[i];
+          if (t.terrain === TERRAIN.TREE) treeCount++;
+          if (t.bldg === BLDG.PARK) parkCount++;
+          if (t.x === t.originX && t.y === t.originY) {
+            if (t.bldg === BLDG.RES || t.bldg === BLDG.COM) {
+              rcCount++;
+              rcPolSum += tileAt(t.x + 1, t.y + 1).pollution;
+            }
+            if (t.bldg === BLDG.RES || t.bldg === BLDG.COM || t.bldg === BLDG.IND) {
+              zoneCount++;
+              const tr = findAdjacentTransit(t.x, t.y, t.bldgW, t.bldgH);
+              if (tr.rails.length > 0) railZoneCount++;
+            }
+          }
+        }
+        const avgPol = rcCount > 0 ? rcPolSum / rcCount : 0;
+        const airScore = Math.max(0, Math.min(35, Math.round(35 - avgPol * 1.4)));
+        const greenTarget = Math.max(8, zoneCount * 2.5);
+        const greenScore = Math.min(25, Math.round(((parkCount * 1.6 + treeCount * 0.04) / greenTarget) * 25));
+        const railRatio = zoneCount > 0 ? railZoneCount / zoneCount : 1;
+        const transitScore = Math.max(0, Math.min(20, Math.round(railRatio * 16 + Math.max(0, 4 - state.congestionCount))));
+        const gridScore = (!state.powerOverload && (state.powerCapacity > 0 || zoneCount === 0)) ? 10 : 3;
+        const estNet = aiEstimateBudget().projectedNet;
+        const bestNet = Math.max(estNet, state.lastBudget.net);
+        const fiscalScore = state.funds >= 1500 && bestNet > 0 ? 10 : (state.funds >= 0 && bestNet >= 0 ? 8 : (state.funds >= 0 ? 5 : 0));
+        state.ecoScore = Math.max(0, Math.min(100, airScore + greenScore + transitScore + gridScore + fiscalScore));
+        return state.ecoScore;
+      }
+
+      function toggleAiMode(forceState = null) {
+        const next = forceState !== null ? forceState : !state.aiMode;
+        state.aiMode = next;
+        if (next) {
+          resetAiPlanner();
+          if (state.speedIdx === 0) state.speedIdx = 3;
+          state.aiPhase = "Initializing Eco-Plan";
+          pushTicker("AI ECO-MAYOR ACTIVATED · BUILDING A SUSTAINABLE TRANSIT-ORIENTED CITY", "good", true);
+        } else {
+          state.aiPhase = "Idle";
+          pushTicker("AI ECO-MAYOR PAUSED · MANUAL MAYOR CONTROL RESTORED", "news", true);
+        }
+        updateHUD();
+      }
+
+      function startNewEcoCity() {
+        generateMap(state.regionStyle || "RIVER");
+        state.cityName = "Verdant " + (state.regionStyle === "COAST" ? "Bay" : (state.regionStyle === "ISLAND" ? "Isle" : "Valley"));
+        toggleAiMode(true);
+        state.speedIdx = 3;
+        updateHUD();
+      }
+
+      function aiToolById(id) {
+        return TOOLS.find((t) => t.id === id);
+      }
+
+      function aiPlaceAtOrigin(toolId, ox, oy) {
+        const tool = aiToolById(toolId);
+        if (!tool) return false;
+        const cx = ox + Math.floor(tool.size / 2);
+        const cy = oy + Math.floor(tool.size / 2);
+        const chk = checkPlacement(tool, cx, cy);
+        if (!chk.ok) return false;
+        state.funds -= chk.totalCost;
+        if (tool.size === 1) {
+          const t = tileAt(ox, oy);
+          if (t.terrain === TERRAIN.TREE) t.terrain = TERRAIN.DIRT;
+          if (t.bldg === BLDG.RUBBLE) t.bldg = BLDG.NONE;
+          if (tool.id === "ROAD") t.road = true;
+          else if (tool.id === "RAIL") t.rail = true;
+          else if (tool.id === "POWER") t.powerLine = true;
+          else if (tool.id === "PARK") {
+            t.bldg = BLDG.PARK; t.originX = ox; t.originY = oy; t.bldgW = 1; t.bldgH = 1;
+          }
+        } else {
+          const bMap = {
+            RES: BLDG.RES, COM: BLDG.COM, IND: BLDG.IND,
+            POLICE: BLDG.POLICE, FIRE: BLDG.FIRE, COAL: BLDG.COAL,
+            SEAPORT: BLDG.SEAPORT, STADIUM: BLDG.STADIUM
+          };
+          const bt = bMap[tool.id];
+          for (let dy = 0; dy < tool.size; dy++) {
+            for (let dx = 0; dx < tool.size; dx++) {
+              const t = tileAt(chk.ox + dx, chk.oy + dy);
+              t.terrain = TERRAIN.DIRT;
+              t.road = false; t.rail = false; t.powerLine = false;
+              t.bldg = bt;
+              t.originX = chk.ox; t.originY = chk.oy;
+              t.bldgW = tool.size; t.bldgH = tool.size;
+              t.level = 0; t.powered = false; t.fireLife = 0;
+            }
+          }
+        }
+        updatePowerGrid();
+        return true;
+      }
+
+      function aiEnsureAnchors() {
+        if (!aiPlanner.civicCenter) {
+          let best = { x: 48, y: 48, score: -1e9 };
+          for (let y = 26; y <= 68; y += 2) {
+            for (let x = 26; x <= 68; x += 2) {
+              let dry = 0, trees = 0;
+              for (let dy = -6; dy <= 6; dy += 2) {
+                for (let dx = -6; dx <= 6; dx += 2) {
+                  if (!inBounds(x + dx, y + dy)) continue;
+                  const t = tileAt(x + dx, y + dy);
+                  if (t.terrain !== TERRAIN.WATER) dry++;
+                  if (t.terrain === TERRAIN.TREE) trees++;
+                }
+              }
+              const centerDist = Math.hypot(x - 48, y - 48);
+              const sc = dry * 4 - centerDist * 0.8 + state.waterBonus[y * MAP_W + x] * 0.6 - trees * 0.2;
+              if (tileAt(x, y).terrain !== TERRAIN.WATER && sc > best.score) best = { x, y, score: sc };
+            }
+          }
+          aiPlanner.civicCenter = { x: best.x, y: best.y };
+        }
+        if (!aiPlanner.indHub) {
+          const cc = aiPlanner.civicCenter;
+          const candidates = [
+            { x: 14, y: 14 }, { x: 80, y: 14 }, { x: 14, y: 80 }, { x: 80, y: 80 },
+            { x: 16, y: 48 }, { x: 80, y: 48 }, { x: 48, y: 14 }, { x: 48, y: 80 }
+          ];
+          let best = null;
+          for (const c of candidates) {
+            let dry = 0;
+            for (let dy = -6; dy <= 6; dy += 2) {
+              for (let dx = -6; dx <= 6; dx += 2) {
+                if (inBounds(c.x + dx, c.y + dy) && tileAt(c.x + dx, c.y + dy).terrain !== TERRAIN.WATER) dry++;
+              }
+            }
+            const d = Math.hypot(c.x - cc.x, c.y - cc.y);
+            const sc = dry * 5 + d;
+            if (dry >= 20 && (!best || sc > best.score)) best = { x: c.x, y: c.y, score: sc };
+          }
+          aiPlanner.indHub = best ? { x: best.x, y: best.y } : { x: 16, y: 16 };
+        }
+      }
+
+      function aiConnectNearestPower() {
+        const starts = [];
+        const targets = [];
+        const visited = new Uint8Array(MAP_W * MAP_H);
+        const parent = new Int32Array(MAP_W * MAP_H).fill(-1);
+
+        for (let i = 0; i < MAP_W * MAP_H; i++) {
+          const t = state.grid[i];
+          if (t.powered && (t.powerLine || isZoneOrService(t.bldg) || t.bldg === BLDG.COAL)) {
+            visited[i] = 1;
+            starts.push(i);
+          } else if (t.x === t.originX && t.y === t.originY && isZoneOrService(t.bldg) && !t.powered) {
+            targets.push(t);
+          }
+        }
+        if (starts.length === 0 || targets.length === 0) return false;
+
+        const targetSet = new Set();
+        for (const tg of targets) {
+          for (let dy = 0; dy < tg.bldgH; dy++) {
+            for (let dx = 0; dx < tg.bldgW; dx++) {
+              targetSet.add((tg.y + dy) * MAP_W + (tg.x + dx));
+            }
+          }
+        }
+
+        let head = 0, foundIdx = -1;
+        while (head < starts.length && head < 4500) {
+          const idx = starts[head++];
+          if (targetSet.has(idx)) { foundIdx = idx; break; }
+          const cx = idx % MAP_W, cy = (idx / MAP_W) | 0;
+          for (let d = 0; d < 4; d++) {
+            const nx = cx + DIRS[d][0], ny = cy + DIRS[d][1];
+            if (!inBounds(nx, ny)) continue;
+            const nIdx = ny * MAP_W + nx;
+            if (visited[nIdx]) continue;
+            const nt = state.grid[nIdx];
+            if (nt.bldg === BLDG.NONE || nt.bldg === BLDG.RUBBLE || targetSet.has(nIdx)) {
+              visited[nIdx] = 1;
+              parent[nIdx] = idx;
+              starts.push(nIdx);
+            }
+          }
+        }
+        if (foundIdx === -1) return false;
+
+        let cur = parent[foundIdx], built = false, steps = 0;
+        while (cur !== -1 && steps < 40) {
+          const ct = state.grid[cur];
+          if (ct.bldg === BLDG.NONE && !ct.powerLine) {
+            if (aiPlaceAtOrigin("POWER", ct.x, ct.y)) built = true;
+            else break;
+            steps++;
+          }
+          cur = parent[cur];
+        }
+        return built;
+      }
+
+      function aiLayTransitEdge(ox, oy, w, h, withRail = true) {
+        let laid = false;
+        const cc = aiPlanner.civicCenter || { x: 48, y: 48 };
+        const edgeY = oy > cc.y ? oy - 1 : oy + h;
+        const altEdgeY = oy > cc.y ? oy + h : oy - 1;
+        const useY = inBounds(ox, edgeY) && tileAt(ox, edgeY).bldg === BLDG.NONE ? edgeY : altEdgeY;
+
+        for (let dx = -1; dx <= w; dx++) {
+          const tx = ox + dx;
+          if (!inBounds(tx, useY)) continue;
+          const t = tileAt(tx, useY);
+          if (t.bldg === BLDG.NONE) {
+            if (!t.road && state.funds >= 30) { if (aiPlaceAtOrigin("ROAD", tx, useY)) laid = true; }
+            if (withRail && !t.rail && state.funds >= 60) { if (aiPlaceAtOrigin("RAIL", tx, useY)) laid = true; }
+          }
+        }
+        return laid;
+      }
+
+      function aiBuildPowerPlant() {
+        const ih = aiPlanner.indHub || { x: 16, y: 16 };
+        const cc = aiPlanner.civicCenter || { x: 48, y: 48 };
+        const tool = aiToolById("COAL");
+        let best = null;
+        for (let y = 4; y < MAP_H - 6; y += 2) {
+          for (let x = 4; x < MAP_W - 6; x += 2) {
+            const distCC = Math.hypot(x - cc.x, y - cc.y);
+            if (distCC < 18) continue;
+            const chk = checkPlacement(tool, x + 2, y + 2);
+            if (!chk.ok) continue;
+            const distIH = Math.hypot(x - ih.x, y - ih.y);
+            const sc = -distIH + distCC * 0.35;
+            if (!best || sc > best.score) best = { ox: chk.ox, oy: chk.oy, score: sc };
+          }
+        }
+        if (best && aiPlaceAtOrigin("COAL", best.ox, best.oy)) {
+          aiPlanner.powerHubs.push({ x: best.ox, y: best.oy });
+          for (let dx = -1; dx <= 4; dx++) {
+            const px = best.ox + dx;
+            const py = best.oy < cc.y ? best.oy + 4 : best.oy - 1;
+            if (inBounds(px, py) && state.funds >= 150) aiPlaceAtOrigin("PARK", px, py);
+          }
+          pushTicker("AI ECO-MAYOR: BUILT ISOLATED POWER PLANT WITH GREENBELT BUFFER", "good", true);
+          return true;
+        }
+        return false;
+      }
+
+      function aiFindZoneSpot(kind) {
+        const cc = aiPlanner.civicCenter;
+        const ih = aiPlanner.indHub;
+        const tool = aiToolById(kind);
+        const anchor = kind === "IND" ? ih : cc;
+        let best = null;
+        const minR = 0, maxR = kind === "IND" ? 20 : 30;
+
+        for (let oy = Math.max(3, anchor.y - maxR); oy <= Math.min(MAP_H - 6, anchor.y + maxR); oy += 4) {
+          for (let ox = Math.max(3, anchor.x - maxR); ox <= Math.min(MAP_W - 6, anchor.x + maxR); ox += 4) {
+            if (Math.hypot(ox - anchor.x, oy - anchor.y) < minR) continue;
+            const chk = checkPlacement(tool, ox + 1, oy + 1);
+            if (!chk.ok) continue;
+            const centerTile = tileAt(ox + 1, oy + 1);
+            if (kind !== "IND") {
+              if (centerTile.pollution > 12) continue;
+              if (Math.hypot(ox - ih.x, oy - ih.y) < 15) continue;
+              let nearPower = false;
+              for (const ph of aiPlanner.powerHubs) {
+                if (Math.hypot(ox - ph.x, oy - ph.y) < 14) nearPower = true;
+              }
+              if (nearPower) continue;
+            } else {
+              if (Math.hypot(ox - cc.x, oy - cc.y) < 16) continue;
+            }
+            const dist = Math.hypot(ox - anchor.x, oy - anchor.y);
+            let sc = -dist * 1.4 + state.waterBonus[(oy + 1) * MAP_W + (ox + 1)] * 0.5;
+            if (kind !== "IND") sc -= centerTile.pollution * 2.5;
+            if (!best || sc > best.score) best = { ox, oy, score: sc };
+          }
+        }
+        return best;
+      }
+
+      function aiPlaceServiceIfNeeded(kind) {
+        const tool = aiToolById(kind);
+        let targetZone = null;
+        for (let y = 0; y < MAP_H; y++) {
+          for (let x = 0; x < MAP_W; x++) {
+            const t = tileAt(x, y);
+            if (t.x !== t.originX || t.y !== t.originY) continue;
+            if (t.bldg === BLDG.RES || t.bldg === BLDG.COM) {
+              const ok = kind === "FIRE" ? tileAt(x + 1, y + 1).fireProtect : tileAt(x + 1, y + 1).policeProtect;
+              if (!ok) { targetZone = t; break; }
+            }
+          }
+          if (targetZone) break;
+        }
+        if (!targetZone) return false;
+
+        let best = null;
+        for (let oy = Math.max(3, targetZone.y - 10); oy <= Math.min(MAP_H - 6, targetZone.y + 10); oy += 4) {
+          for (let ox = Math.max(3, targetZone.x - 10); ox <= Math.min(MAP_W - 6, targetZone.x + 10); ox += 4) {
+            const chk = checkPlacement(tool, ox + 1, oy + 1);
+            if (!chk.ok) continue;
+            const d = Math.hypot(ox - targetZone.x, oy - targetZone.y);
+            if (!best || d < best.d) best = { ox, oy, d };
+          }
+        }
+        if (best && aiPlaceAtOrigin(kind, best.ox, best.oy)) {
+          aiLayTransitEdge(best.ox, best.oy, 3, 3, false);
+          aiConnectNearestPower();
+          return true;
+        }
+        return false;
+      }
+
+      function aiPlantEcoPark() {
+        let worstTile = null, worstScore = -1;
+        for (let y = 2; y < MAP_H - 2; y++) {
+          for (let x = 2; x < MAP_W - 2; x++) {
+            const t = tileAt(x, y);
+            if (t.bldg !== BLDG.NONE || t.road || t.rail || t.powerLine || t.terrain === TERRAIN.WATER) continue;
+            let nearRC = false, hasPark = false, pol = t.pollution;
+            for (let dy = -3; dy <= 3; dy++) {
+              for (let dx = -3; dx <= 3; dx++) {
+                if (!inBounds(x + dx, y + dy)) continue;
+                const nt = tileAt(x + dx, y + dy);
+                if (nt.bldg === BLDG.RES || nt.bldg === BLDG.COM) nearRC = true;
+                if (nt.bldg === BLDG.PARK && Math.abs(dx) + Math.abs(dy) <= 2) hasPark = true;
+              }
+            }
+            if (!nearRC || hasPark) continue;
+            const sc = 10 + pol * 2 + (t.terrain === TERRAIN.DIRT ? 4 : 0);
+            if (sc > worstScore) { worstScore = sc; worstTile = t; }
+          }
+        }
+        if (worstTile) return aiPlaceAtOrigin("PARK", worstTile.x, worstTile.y);
+        return false;
+      }
+
+      function aiRelieveCongestion() {
+        for (let i = 0; i < MAP_W * MAP_H; i++) {
+          const t = state.grid[i];
+          if (t.road && t.traffic >= 115 && !t.rail && state.funds >= 150) {
+            return aiPlaceAtOrigin("RAIL", t.x, t.y);
+          }
+        }
+        return false;
+      }
+
+      function runAiEcoMayor() {
+        if (!state.aiMode) return;
+        if (state.tickCount - state.aiLastActionTick < 2) return;
+        state.aiLastActionTick = state.tickCount;
+
+        aiEnsureAnchors();
+        const budget = aiEstimateBudget();
+        aiOptimizeTaxRate(budget);
+
+        if (state.powerCapacity === 0 || (state.powerUsed >= state.powerCapacity * 0.78 && state.funds >= 3300)) {
+          state.aiPhase = "Building Power Grid";
+          if (aiBuildPowerPlant()) return;
+        }
+
+        if (aiConnectNearestPower()) {
+          state.aiPhase = "Wiring Power Grid";
+          return;
+        }
+
+        if (state.congestionCount > 0 && state.tickCount - aiPlanner.lastCongestionFixTick > 8) {
+          if (aiRelieveCongestion()) {
+            aiPlanner.lastCongestionFixTick = state.tickCount;
+            state.aiPhase = "Upgrading Eco-Rail";
+            return;
+          }
+        }
+
+        if (state.population >= 60 && state.funds >= 1500 && (budget.projectedNet >= 100 || state.funds >= 6000)) {
+          if (aiPlaceServiceIfNeeded("FIRE")) { state.aiPhase = "Adding Fire Safety"; return; }
+        }
+        if (state.population >= 120 && state.funds >= 1500 && (budget.projectedNet >= 100 || state.funds >= 6000)) {
+          if (aiPlaceServiceIfNeeded("POLICE")) { state.aiPhase = "Adding Police Safety"; return; }
+        }
+
+        if (state.population >= 16 && state.funds >= 350 && state.tickCount - aiPlanner.lastParkTick > 10) {
+          if (aiPlantEcoPark()) {
+            aiPlanner.lastParkTick = state.tickCount;
+            state.aiPhase = "Planting Greenbelts";
+            return;
+          }
+        }
+
+        if (state.powerUsed + 12 < state.powerCapacity && state.funds >= 400) {
+          const choices = [
+            { kind: "RES", d: state.rDemand + 8 },
+            { kind: "COM", d: state.cDemand + 4 },
+            { kind: "IND", d: state.iDemand }
+          ].sort((a, b) => b.d - a.d);
+
+          for (const ch of choices) {
+            if (ch.d <= 0) continue;
+            const spot = aiFindZoneSpot(ch.kind);
+            if (spot && aiPlaceAtOrigin(ch.kind, spot.ox, spot.oy)) {
+              aiLayTransitEdge(spot.ox, spot.oy, 3, 3, true);
+              aiConnectNearestPower();
+              if (ch.kind !== "IND" && state.funds >= 250) {
+                const py = spot.oy > aiPlanner.civicCenter.y ? spot.oy + 3 : spot.oy - 1;
+                if (inBounds(spot.ox + 1, py)) aiPlaceAtOrigin("PARK", spot.ox + 1, py);
+              }
+              state.aiPhase = ch.kind === "RES" ? "Zoning Eco-Housing" : (ch.kind === "COM" ? "Zoning Green Commerce" : "Zoning Clean Industry");
+              return;
+            }
+          }
+        }
+
+        state.aiPhase = state.ecoScore >= 85 ? "Thriving Eco-City" : "Balancing Growth";
+      }
+
+      function stepSimulationTick() {
+        state.tickCount++;
+        if (state.tickCount % 4 === 0) {
+          state.month++;
+          if (state.month >= 12) {
+            state.month = 0;
+            state.year++;
+            runAnnualBudget();
+          }
+        }
+        runAiEcoMayor();
+        updatePowerGrid();
+        if (state.tickCount % 2 === 0) {
+          updateEnvironmentAndServices();
+          updateTraffic();
+        }
+        updateZonesAndDemand();
+        computeEcoScore();
+        updateDisasters();
+        updateHUD();
+      }
+
+      // =======================================================================
+      // 6. FULL-SCREEN HiDPI CANVAS RENDERER
+      // =======================================================================
+      const gameCanvas = document.getElementById("game-canvas");
+      const mctx = gameCanvas.getContext("2d", { alpha: false });
+      const miniCanvas = document.getElementById("minimap-canvas");
+      const miniCtx = miniCanvas.getContext("2d", { alpha: false });
+
+      function resizeCanvas() {
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        state.viewW = window.innerWidth;
+        state.viewH = window.innerHeight;
+        gameCanvas.width = Math.floor(state.viewW * dpr);
+        gameCanvas.height = Math.floor(state.viewH * dpr);
+        mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        clampCamera();
+      }
+      window.addEventListener("resize", resizeCanvas);
+
+      function clampCamera() {
+        const maxW = Math.max(0, MAP_W * state.tilePx - state.viewW);
+        const maxH = Math.max(0, MAP_H * state.tilePx - state.viewH);
+        state.camPxX = Math.max(0, Math.min(maxW, state.camPxX));
+        state.camPxY = Math.max(0, Math.min(maxH, state.camPxY));
+      }
+
+      function centerCameraOn(tx, ty) {
+        state.camPxX = tx * state.tilePx - state.viewW * 0.5;
+        state.camPxY = ty * state.tilePx - state.viewH * 0.5;
+        clampCamera();
+      }
+
+      function zoomAt(newTilePx, screenX = state.viewW * 0.5, screenY = state.viewH * 0.5) {
+        const clamped = Math.max(12, Math.min(48, newTilePx));
+        if (clamped === state.tilePx) return;
+        const worldTX = (state.camPxX + screenX) / state.tilePx;
+        const worldTY = (state.camPxY + screenY) / state.tilePx;
+        state.tilePx = clamped;
+        state.camPxX = worldTX * clamped - screenX;
+        state.camPxY = worldTY * clamped - screenY;
+        clampCamera();
+        document.getElementById("btn-zoom-reset").textContent = `${Math.round((clamped / 24) * 100)}%`;
+      }
+
+      function drawTileModern(t, sx, sy, s) {
+        if (t.terrain === TERRAIN.WATER) {
+          mctx.fillStyle = ((t.x + t.y) & 1) ? "#0f4c81" : "#12538c";
+          mctx.fillRect(sx, sy, s, s);
+          const phase = ((state.animFrame >> 4) + t.x + t.y) % 5;
+          if (phase === 0 || (t.variant & 3) === 0) {
+            mctx.fillStyle = "rgba(125, 211, 252, 0.35)";
+            mctx.fillRect(sx + ((t.variant * 3) % Math.max(2, s - 6)) + 1, sy + Math.floor(s * 0.45), Math.max(3, s * 0.28), 1.5);
+          }
+        } else {
+          const grassShades = ["#3f6b34", "#437037", "#3c6631", "#47753a"];
+          mctx.fillStyle = grassShades[t.variant & 3];
+          mctx.fillRect(sx, sy, s, s);
+
+          // Subtle terrain gridlines when zoomed in
+          if (s >= 18) {
+            mctx.fillStyle = "rgba(0,0,0,0.06)";
+            mctx.fillRect(sx, sy, s, 1);
+            mctx.fillRect(sx, sy, 1, s);
+          }
+
+          // Sandy coastal beaches
+          const sand = Math.max(2, s * 0.14);
+          if (inBounds(t.x, t.y - 1) && tileAt(t.x, t.y - 1).terrain === TERRAIN.WATER) {
+            mctx.fillStyle = "#d9c589"; mctx.fillRect(sx, sy, s, sand);
+          }
+          if (inBounds(t.x, t.y + 1) && tileAt(t.x, t.y + 1).terrain === TERRAIN.WATER) {
+            mctx.fillStyle = "#b8a369"; mctx.fillRect(sx, sy + s - sand, s, sand);
+          }
+          if (inBounds(t.x - 1, t.y) && tileAt(t.x - 1, t.y).terrain === TERRAIN.WATER) {
+            mctx.fillStyle = "#d9c589"; mctx.fillRect(sx, sy, sand, s);
+          }
+          if (inBounds(t.x + 1, t.y) && tileAt(t.x + 1, t.y).terrain === TERRAIN.WATER) {
+            mctx.fillStyle = "#b8a369"; mctx.fillRect(sx + s - sand, sy, sand, s);
+          }
+
+          // Trees
+          if (t.terrain === TERRAIN.TREE) {
+            const r = Math.max(2.5, s * 0.25);
+            mctx.fillStyle = "rgba(0,0,0,0.24)";
+            mctx.beginPath(); mctx.arc(sx + s * 0.43 + 2, sy + s * 0.47 + 2, r, 0, Math.PI * 2); mctx.fill();
+            mctx.beginPath(); mctx.arc(sx + s * 0.68 + 2, sy + s * 0.67 + 2, r * 0.85, 0, Math.PI * 2); mctx.fill();
+            mctx.fillStyle = "#1b4d22";
+            mctx.beginPath(); mctx.arc(sx + s * 0.42, sy + s * 0.44, r, 0, Math.PI * 2); mctx.fill();
+            mctx.beginPath(); mctx.arc(sx + s * 0.68, sy + s * 0.64, r * 0.85, 0, Math.PI * 2); mctx.fill();
+            mctx.fillStyle = "#34943e";
+            mctx.beginPath(); mctx.arc(sx + s * 0.39, sy + s * 0.40, r * 0.72, 0, Math.PI * 2); mctx.fill();
+            mctx.beginPath(); mctx.arc(sx + s * 0.65, sy + s * 0.60, r * 0.60, 0, Math.PI * 2); mctx.fill();
+          }
+        }
+
+        // Roads & Bridges
+        if (t.road) {
+          const n = inBounds(t.x, t.y - 1) && tileAt(t.x, t.y - 1).road;
+          const sC = inBounds(t.x, t.y + 1) && tileAt(t.x, t.y + 1).road;
+          const w = inBounds(t.x - 1, t.y) && tileAt(t.x - 1, t.y).road;
+          const e = inBounds(t.x + 1, t.y) && tileAt(t.x + 1, t.y).road;
+
+          const pad = Math.max(1.5, Math.floor(s * 0.16));
+          const rw = s - pad * 2;
+          const isBridge = t.terrain === TERRAIN.WATER;
+          mctx.fillStyle = isBridge ? "#64748b" : "#2b323c";
+          mctx.fillRect(sx + pad, sy + pad, rw, rw);
+          if (n) mctx.fillRect(sx + pad, sy, rw, pad + 1);
+          if (sC) mctx.fillRect(sx + pad, sy + s - pad - 1, rw, pad + 1);
+          if (w) mctx.fillRect(sx, sy + pad, pad + 1, rw);
+          if (e) mctx.fillRect(sx + s - pad - 1, sy + pad, pad + 1, rw);
+
+          if (isBridge) {
+            mctx.fillStyle = "#cbd5e1";
+            if (!n) mctx.fillRect(sx + pad, sy + pad, rw, 1.5);
+            if (!sC) mctx.fillRect(sx + pad, sy + s - pad - 1, rw, 1.5);
+            if (!w) mctx.fillRect(sx + pad, sy + pad, 1.5, rw);
+            if (!e) mctx.fillRect(sx + s - pad - 1, sy + pad, 1.5, rw);
+          }
+
+          mctx.fillStyle = "#facc15";
+          const mid = sx + Math.floor(s / 2), midY = sy + Math.floor(s / 2);
+          if (n || sC) {
+            mctx.fillRect(mid, sy + 2, 1, Math.max(2, s * 0.18));
+            mctx.fillRect(mid, sy + Math.floor(s * 0.62), 1, Math.max(2, s * 0.18));
+          }
+          if (w || e) {
+            mctx.fillRect(sx + 2, midY, Math.max(2, s * 0.18), 1);
+            mctx.fillRect(sx + Math.floor(s * 0.62), midY, Math.max(2, s * 0.18), 1);
+          }
+          if (!n && !sC && !w && !e) mctx.fillRect(mid - 1, midY - 1, 2, 2);
+        }
+
+        // Rail
+        if (t.rail) {
+          const n = inBounds(t.x, t.y - 1) && tileAt(t.x, t.y - 1).rail;
+          const sC = inBounds(t.x, t.y + 1) && tileAt(t.x, t.y + 1).rail;
+          const w = inBounds(t.x - 1, t.y) && tileAt(t.x - 1, t.y).rail;
+          const e = inBounds(t.x + 1, t.y) && tileAt(t.x + 1, t.y).rail;
+          const r1 = Math.floor(s * 0.34), r2 = Math.floor(s * 0.66);
+
+          if (!t.road) {
+            mctx.fillStyle = "#4b453e";
+            if (n || sC || (!w && !e)) mctx.fillRect(sx + r1 - 2, sy, r2 - r1 + 5, s);
+            if (w || e) mctx.fillRect(sx, sy + r1 - 2, s, r2 - r1 + 5);
+          }
+          if (n || sC || (!w && !e)) {
+            mctx.fillStyle = "#78492a";
+            for (let ry = 2; ry < s; ry += 4) mctx.fillRect(sx + r1 - 2, sy + ry, r2 - r1 + 4, 1.5);
+            mctx.fillStyle = "#e2e8f0";
+            mctx.fillRect(sx + r1, sy, 1, s); mctx.fillRect(sx + r2, sy, 1, s);
+          }
+          if (w || e) {
+            mctx.fillStyle = "#78492a";
+            for (let rx = 2; rx < s; rx += 4) mctx.fillRect(sx + rx, sy + r1 - 2, 1.5, r2 - r1 + 4);
+            mctx.fillStyle = "#e2e8f0";
+            mctx.fillRect(sx, sy + r1, s, 1); mctx.fillRect(sx, sy + r2, s, 1);
+          }
+        }
+
+        // Single-tile structures
+        if (t.bldg === BLDG.PARK) {
+          mctx.fillStyle = "#2ea043"; mctx.fillRect(sx + 1, sy + 1, s - 2, s - 2);
+          mctx.fillStyle = "#56d364"; mctx.fillRect(sx + 3, sy + 3, s - 6, s - 6);
+          mctx.fillStyle = "#cbd5e1";
+          mctx.beginPath(); mctx.arc(sx + s / 2, sy + s / 2, Math.max(2, s * 0.18), 0, Math.PI * 2); mctx.fill();
+          mctx.fillStyle = "#38bdf8";
+          mctx.beginPath(); mctx.arc(sx + s / 2, sy + s / 2, Math.max(1.2, s * 0.11), 0, Math.PI * 2); mctx.fill();
+        } else if (t.bldg === BLDG.RUBBLE) {
+          mctx.fillStyle = "#475569"; mctx.fillRect(sx + 1, sy + 1, s - 2, s - 2);
+          mctx.fillStyle = "#94a3b8";
+          mctx.fillRect(sx + 3, sy + 4, s * 0.25, s * 0.18);
+          mctx.fillRect(sx + s * 0.55, sy + s * 0.3, s * 0.24, s * 0.22);
+          mctx.fillStyle = "#1e293b";
+          mctx.fillRect(sx + s * 0.3, sy + s * 0.65, s * 0.26, s * 0.16);
+        } else if (t.bldg === BLDG.FIRE_TILE) {
+          mctx.fillStyle = "#1c100d"; mctx.fillRect(sx, sy, s, s);
+          const f = (state.animFrame >> 2) & 1;
+          mctx.fillStyle = "#ef4444";
+          mctx.beginPath();
+          mctx.moveTo(sx + s * 0.15, sy + s * 0.9);
+          mctx.lineTo(sx + s * 0.5 + (f ? 2 : -2), sy + s * 0.1);
+          mctx.lineTo(sx + s * 0.85, sy + s * 0.9);
+          mctx.fill();
+          mctx.fillStyle = "#facc15";
+          mctx.beginPath();
+          mctx.moveTo(sx + s * 0.3, sy + s * 0.88);
+          mctx.lineTo(sx + s * 0.5 - (f ? 1 : -1), sy + s * 0.32);
+          mctx.lineTo(sx + s * 0.7, sy + s * 0.88);
+          mctx.fill();
+        }
+
+        // Power Lines
+        if (t.powerLine) {
+          const n = inBounds(t.x, t.y - 1) && (tileAt(t.x, t.y - 1).powerLine || isZoneOrService(tileAt(t.x, t.y - 1).bldg));
+          const sC = inBounds(t.x, t.y + 1) && (tileAt(t.x, t.y + 1).powerLine || isZoneOrService(tileAt(t.x, t.y + 1).bldg));
+          const w = inBounds(t.x - 1, t.y) && (tileAt(t.x - 1, t.y).powerLine || isZoneOrService(tileAt(t.x - 1, t.y).bldg));
+          const e = inBounds(t.x + 1, t.y) && (tileAt(t.x + 1, t.y).powerLine || isZoneOrService(tileAt(t.x + 1, t.y).bldg));
+          const cx = sx + s * 0.5, cy = sy + s * 0.5;
+          mctx.strokeStyle = t.powered ? "#fde047" : "#e2e8f0";
+          mctx.lineWidth = Math.max(1, s / 18);
+          mctx.beginPath();
+          if (n) { mctx.moveTo(cx, cy); mctx.lineTo(cx, sy); }
+          if (sC) { mctx.moveTo(cx, cy); mctx.lineTo(cx, sy + s); }
+          if (w) { mctx.moveTo(cx, cy); mctx.lineTo(sx, cy); }
+          if (e) { mctx.moveTo(cx, cy); mctx.lineTo(sx + s, cy); }
+          mctx.stroke();
+
+          mctx.fillStyle = "#0f172a"; mctx.fillRect(cx - 2, cy - 3, 5, 6);
+          mctx.fillStyle = t.powered ? "#facc15" : "#94a3b8"; mctx.fillRect(cx - 1, cy - 2, 3, 2);
+        }
+      }
+
+      function draw25DBox(x, y, w, h, roofCol, frontCol, sideCol, depth) {
+        mctx.fillStyle = "rgba(0,0,0,0.34)";
+        mctx.fillRect(x + 3, y + 3, w, h);
+        mctx.fillStyle = frontCol;
+        mctx.fillRect(x, y + depth, w, h - depth);
+        mctx.fillStyle = sideCol;
+        const sw = Math.max(2, w * 0.16);
+        mctx.fillRect(x + w - sw, y + depth, sw, h - depth);
+        mctx.fillStyle = roofCol;
+        mctx.fillRect(x, y, w, Math.max(3, h * 0.45));
+        mctx.strokeStyle = "rgba(0,0,0,0.45)";
+        mctx.lineWidth = 1;
+        mctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+      }
+
+      function drawHouse(x, y, sz, roofCol, wallCol) {
+        mctx.fillStyle = "rgba(0,0,0,0.28)";
+        mctx.fillRect(x + 2, y + 2, sz, sz * 0.9);
+        mctx.fillStyle = wallCol;
+        mctx.fillRect(x, y + sz * 0.35, sz, sz * 0.55);
+        mctx.fillStyle = roofCol;
+        mctx.beginPath();
+        mctx.moveTo(x - 1, y + sz * 0.42);
+        mctx.lineTo(x + sz * 0.5, y);
+        mctx.lineTo(x + sz + 1, y + sz * 0.42);
+        mctx.closePath();
+        mctx.fill();
+      }
+
+      function drawWindows(x, y, w, h, col) {
+        mctx.fillStyle = col;
+        const step = Math.max(4, Math.min(6, w * 0.25));
+        for (let wy = y; wy < y + h - 2; wy += step) {
+          for (let wx = x; wx < x + w - 2; wx += step) {
+            mctx.fillRect(wx, wy, 2.5, 2.5);
+          }
+        }
+      }
+
+      function drawMultiBuilding(t) {
+        const s = state.tilePx;
+        mctx.lineWidth = 1;
+        const sx = Math.round(t.originX * s - state.camPxX);
+        const sy = Math.round(t.originY * s - state.camPxY);
+        const pw = t.bldgW * s, ph = t.bldgH * s;
+        if (sx + pw < -12 || sy + ph < -12 || sx > state.viewW + 12 || sy > state.viewH + 12) return;
+        const pad = Math.max(2, Math.floor(s * 0.12));
+
+        if (t.bldg === BLDG.RES) {
+          mctx.fillStyle = "#285e38"; mctx.fillRect(sx, sy, pw, ph);
+          mctx.strokeStyle = "#4ade80"; mctx.strokeRect(sx + 0.5, sy + 0.5, pw - 1, ph - 1);
+          if (t.level === 0) {
+            mctx.fillStyle = "#86efac"; mctx.font = `700 ${Math.max(9, s * 0.48)}px Inter, sans-serif`;
+            mctx.textAlign = "center"; mctx.textBaseline = "middle";
+            mctx.fillText("R", sx + pw / 2, sy + ph / 2);
+          } else if (t.level === 1) {
+            drawHouse(sx + pw * 0.1, sy + ph * 0.1, s * 0.84, "#c2410c", "#fef3c7");
+            drawHouse(sx + pw * 0.52, sy + ph * 0.5, s * 0.84, "#1d4ed8", "#f8fafc");
+          } else if (t.level === 2) {
+            drawHouse(sx + pw * 0.08, sy + ph * 0.08, s * 0.8, "#dc2626", "#fef3c7");
+            drawHouse(sx + pw * 0.54, sy + ph * 0.08, s * 0.8, "#2563eb", "#ffffff");
+            drawHouse(sx + pw * 0.08, sy + ph * 0.54, s * 0.8, "#ca8a04", "#f8fafc");
+            drawHouse(sx + pw * 0.54, sy + ph * 0.54, s * 0.8, "#059669", "#fef3c7");
+          } else if (t.level === 3) {
+            draw25DBox(sx + pad, sy + pad, pw * 0.42, ph - pad * 2, "#b45309", "#991b1b", "#7f1d1d", 4);
+            drawWindows(sx + pad + 3, sy + pad + 6, pw * 0.34, ph - pad * 2 - 8, "#fde68a");
+            draw25DBox(sx + pw * 0.52, sy + pad * 2, pw * 0.4, ph - pad * 3, "#d97706", "#b91c1c", "#7f1d1d", 4);
+            drawWindows(sx + pw * 0.52 + 3, sy + pad * 2 + 6, pw * 0.32, ph - pad * 3 - 8, "#fef08a");
+          } else {
+            draw25DBox(sx + pad, sy + pad, pw - pad * 2, ph - pad * 2, "#e2e8f0", "#94a3b8", "#64748b", 6);
+            drawWindows(sx + pad + 4, sy + pad + 8, pw - pad * 2 - 8, ph - pad * 2 - 12, "#38bdf8");
+          }
+        } else if (t.bldg === BLDG.COM) {
+          mctx.fillStyle = "#1e3a8a"; mctx.fillRect(sx, sy, pw, ph);
+          mctx.strokeStyle = "#60a5fa"; mctx.strokeRect(sx + 0.5, sy + 0.5, pw - 1, ph - 1);
+          if (t.level === 0) {
+            mctx.fillStyle = "#93c5fd"; mctx.font = `700 ${Math.max(9, s * 0.48)}px Inter, sans-serif`;
+            mctx.textAlign = "center"; mctx.textBaseline = "middle";
+            mctx.fillText("C", sx + pw / 2, sy + ph / 2);
+          } else if (t.level === 1) {
+            draw25DBox(sx + pad, sy + pad, pw * 0.45, ph * 0.42, "#cbd5e1", "#64748b", "#475569", 3);
+            mctx.fillStyle = "#ef4444"; mctx.fillRect(sx + pad, sy + ph * 0.32, pw * 0.45, 3);
+            draw25DBox(sx + pw * 0.5, sy + ph * 0.5, pw * 0.42, ph * 0.4, "#bae6fd", "#0284c7", "#0369a1", 3);
+          } else if (t.level === 2) {
+            draw25DBox(sx + pad, sy + pad, pw - pad * 2, ph * 0.36, "#e2e8f0", "#64748b", "#475569", 4);
+            mctx.fillStyle = "#334155"; mctx.fillRect(sx + pad, sy + ph * 0.5, pw - pad * 2, ph * 0.42);
+            mctx.fillStyle = "#facc15";
+            for (let px = sx + pad + 4; px < sx + pw - pad - 4; px += 7) mctx.fillRect(px, sy + ph * 0.58, 1, 5);
+          } else if (t.level === 3) {
+            draw25DBox(sx + pad, sy + pad, pw * 0.44, ph - pad * 2, "#bae6fd", "#0369a1", "#075985", 5);
+            drawWindows(sx + pad + 3, sy + pad + 7, pw * 0.36, ph - pad * 2 - 10, "#e0f2fe");
+            draw25DBox(sx + pw * 0.52, sy + pad, pw * 0.42, ph - pad * 2, "#cbd5e1", "#475569", "#334155", 5);
+            drawWindows(sx + pw * 0.52 + 3, sy + pad + 7, pw * 0.34, ph - pad * 2 - 10, "#fde047");
+          } else {
+            draw25DBox(sx + pad, sy + pad, pw - pad * 2, ph - pad * 2, "#38bdf8", "#0284c7", "#0c4a6e", 8);
+            drawWindows(sx + pad + 4, sy + pad + 10, pw - pad * 2 - 8, ph - pad * 2 - 14, "#bae6fd");
+            mctx.strokeStyle = "#fde047";
+            mctx.strokeRect(sx + pw * 0.35, sy + pad + 3, pw * 0.3, ph * 0.22);
+          }
+        } else if (t.bldg === BLDG.IND) {
+          mctx.fillStyle = "#705116"; mctx.fillRect(sx, sy, pw, ph);
+          mctx.strokeStyle = "#facc15"; mctx.strokeRect(sx + 0.5, sy + 0.5, pw - 1, ph - 1);
+          if (t.level === 0) {
+            mctx.fillStyle = "#fde047"; mctx.font = `700 ${Math.max(9, s * 0.48)}px Inter, sans-serif`;
+            mctx.textAlign = "center"; mctx.textBaseline = "middle";
+            mctx.fillText("I", sx + pw / 2, sy + ph / 2);
+          } else if (t.level <= 2) {
+            draw25DBox(sx + pad, sy + pad, pw * 0.55, ph * 0.5, "#94a3b8", "#475569", "#334155", 4);
+            draw25DBox(sx + pw * 0.55, sy + ph * 0.45, pw * 0.36, ph * 0.45, "#cbd5e1", "#64748b", "#475569", 3);
+          } else {
+            draw25DBox(sx + pad, sy + ph * 0.28, pw - pad * 2, ph * 0.64, "#64748b", "#334155", "#1e293b", 5);
+            mctx.fillStyle = "#991b1b";
+            mctx.fillRect(sx + pw * 0.2, sy + pad, Math.max(3, s * 0.25), ph * 0.35);
+            mctx.fillRect(sx + pw * 0.5, sy + pad, Math.max(3, s * 0.25), ph * 0.35);
+            mctx.fillStyle = "#cbd5e1";
+            mctx.fillRect(sx + pw * 0.2, sy + pad, Math.max(3, s * 0.25), 3);
+            mctx.fillRect(sx + pw * 0.5, sy + pad, Math.max(3, s * 0.25), 3);
+            if (t.level === 4) {
+              mctx.fillStyle = "#facc15";
+              mctx.fillRect(sx + pw * 0.25, sy + ph * 0.5, pw * 0.5, ph * 0.22);
+            }
+          }
+        } else if (t.bldg === BLDG.POLICE) {
+          mctx.fillStyle = "#334155"; mctx.fillRect(sx, sy, pw, ph);
+          mctx.strokeStyle = "#60a5fa"; mctx.strokeRect(sx + 0.5, sy + 0.5, pw - 1, ph - 1);
+          draw25DBox(sx + pad * 2, sy + pad * 2, pw - pad * 4, ph - pad * 4, "#e2e8f0", "#1d4ed8", "#1e3a8a", 5);
+          mctx.fillStyle = "#1e3a8a"; mctx.font = `800 ${Math.max(7, s * 0.38)}px Inter, sans-serif`;
+          mctx.textAlign = "center"; mctx.textBaseline = "middle";
+          mctx.fillText("POL", sx + pw / 2, sy + ph * 0.38);
+          mctx.fillStyle = ((state.animFrame >> 3) & 1) ? "#ef4444" : "#38bdf8";
+          mctx.fillRect(sx + pw / 2 - 3, sy + pad * 2 + 2, 6, 3);
+        } else if (t.bldg === BLDG.FIRE) {
+          mctx.fillStyle = "#334155"; mctx.fillRect(sx, sy, pw, ph);
+          mctx.strokeStyle = "#f87171"; mctx.strokeRect(sx + 0.5, sy + 0.5, pw - 1, ph - 1);
+          draw25DBox(sx + pad * 2, sy + pad * 2, pw - pad * 4, ph - pad * 4, "#fca5a5", "#b91c1c", "#7f1d1d", 5);
+          mctx.fillStyle = "#fff"; mctx.font = `800 ${Math.max(7, s * 0.38)}px Inter, sans-serif`;
+          mctx.textAlign = "center"; mctx.textBaseline = "middle";
+          mctx.fillText("FIR", sx + pw / 2, sy + ph * 0.38);
+          mctx.fillStyle = ((state.animFrame >> 3) & 1) ? "#facc15" : "#fff";
+          mctx.fillRect(sx + pw / 2 - 3, sy + pad * 2 + 2, 6, 3);
+        } else if (t.bldg === BLDG.COAL) {
+          mctx.fillStyle = "#3f3f46"; mctx.fillRect(sx, sy, pw, ph);
+          mctx.strokeStyle = "#facc15"; mctx.strokeRect(sx + 0.5, sy + 0.5, pw - 1, ph - 1);
+          mctx.fillStyle = "#18181b"; mctx.fillRect(sx + pad, sy + ph * 0.55, pw * 0.36, ph * 0.35);
+          draw25DBox(sx + pw * 0.46, sy + ph * 0.36, pw * 0.46, ph * 0.55, "#cbd5e1", "#64748b", "#475569", 5);
+          mctx.fillStyle = "#94a3b8";
+          mctx.fillRect(sx + pw * 0.14, sy + pad, pw * 0.13, ph * 0.42);
+          mctx.fillRect(sx + pw * 0.32, sy + pad, pw * 0.13, ph * 0.42);
+          mctx.fillStyle = "#dc2626";
+          mctx.fillRect(sx + pw * 0.14, sy + pad, pw * 0.13, 3.5);
+          mctx.fillRect(sx + pw * 0.32, sy + pad, pw * 0.13, 3.5);
+        } else if (t.bldg === BLDG.SEAPORT) {
+          mctx.fillStyle = "#64748b"; mctx.fillRect(sx, sy, pw, ph);
+          mctx.strokeStyle = "#38bdf8"; mctx.strokeRect(sx + 0.5, sy + 0.5, pw - 1, ph - 1);
+          mctx.fillStyle = "#0369a1"; mctx.fillRect(sx + pad, sy + pad, pw - pad * 2, ph * 0.34);
+          mctx.fillStyle = "#b91c1c"; mctx.fillRect(sx + pw * 0.15, sy + ph * 0.12, pw * 0.45, ph * 0.16);
+          mctx.fillStyle = "#f8fafc"; mctx.fillRect(sx + pw * 0.5, sy + ph * 0.14, pw * 0.08, ph * 0.12);
+          draw25DBox(sx + pad, sy + ph * 0.46, pw * 0.45, ph * 0.44, "#93c5fd", "#1d4ed8", "#1e3a8a", 4);
+          draw25DBox(sx + pw * 0.55, sy + ph * 0.46, pw * 0.36, ph * 0.44, "#fde047", "#ca8a04", "#a16207", 4);
+        } else if (t.bldg === BLDG.STADIUM) {
+          mctx.fillStyle = "#475569"; mctx.fillRect(sx, sy, pw, ph);
+          mctx.strokeStyle = "#f8fafc"; mctx.strokeRect(sx + 0.5, sy + 0.5, pw - 1, ph - 1);
+          mctx.fillStyle = "#cbd5e1"; mctx.fillRect(sx + pad, sy + pad, pw - pad * 2, ph - pad * 2);
+          mctx.fillStyle = "#dc2626"; mctx.fillRect(sx + pad * 2, sy + pad * 2, pw - pad * 4, ph - pad * 4);
+          mctx.fillStyle = "#16a34a"; mctx.fillRect(sx + pw * 0.22, sy + ph * 0.22, pw * 0.56, ph * 0.56);
+          mctx.strokeStyle = "#fff"; mctx.strokeRect(sx + pw * 0.25, sy + ph * 0.25, pw * 0.5, ph * 0.5);
+          mctx.beginPath(); mctx.moveTo(sx + pw / 2, sy + ph * 0.25); mctx.lineTo(sx + pw / 2, sy + ph * 0.75); mctx.stroke();
+        }
+
+        // Unpowered blinking lightning indicator
+        if (t.bldg !== BLDG.COAL && isZoneOrService(t.bldg) && !t.powered) {
+          if ((state.animFrame >> 4) & 1) {
+            const cx = sx + pw / 2, cy = sy + ph / 2;
+            mctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+            mctx.beginPath(); mctx.arc(cx, cy, Math.max(7, s * 0.36), 0, Math.PI * 2); mctx.fill();
+            mctx.fillStyle = "#facc15";
+            mctx.beginPath();
+            mctx.moveTo(cx + 2, cy - 6); mctx.lineTo(cx - 4, cy + 1);
+            mctx.lineTo(cx, cy + 1); mctx.lineTo(cx - 2, cy + 6);
+            mctx.lineTo(cx + 4, cy - 1); mctx.lineTo(cx, cy - 1);
+            mctx.closePath(); mctx.fill();
+          }
+        }
+      }
+
+      function drawOverlay(t, sx, sy, s) {
+        if (state.overlay === OVERLAY.NONE) return;
+        let col = null;
+        if (state.overlay === OVERLAY.POWER) {
+          if (t.powered) col = "rgba(250, 204, 21, 0.34)";
+          else if (isZoneOrService(t.bldg) || t.powerLine) col = "rgba(239, 68, 68, 0.54)";
+        } else if (state.overlay === OVERLAY.TRAFFIC && t.road) {
+          if (t.traffic >= 115) col = "rgba(239, 68, 68, 0.65)";
+          else if (t.traffic >= 50) col = "rgba(250, 204, 21, 0.55)";
+          else if (t.traffic > 0) col = "rgba(74, 222, 128, 0.45)";
+        } else if (state.overlay === OVERLAY.POLLUTION) {
+          if (t.pollution >= 65) col = "rgba(192, 38, 211, 0.55)";
+          else if (t.pollution >= 30) col = "rgba(239, 68, 68, 0.38)";
+          else if (t.pollution >= 12) col = "rgba(249, 115, 22, 0.25)";
+        } else if (state.overlay === OVERLAY.VALUE && t.terrain !== TERRAIN.WATER) {
+          if (t.landValue >= 36) col = "rgba(56, 189, 248, 0.44)";
+          else if (t.landValue >= 22) col = "rgba(74, 222, 128, 0.32)";
+          else if (t.landValue < 12) col = "rgba(239, 68, 68, 0.28)";
+        } else if (state.overlay === OVERLAY.SAFETY && t.terrain !== TERRAIN.WATER) {
+          if (t.policeProtect && t.fireProtect) col = "rgba(56, 189, 248, 0.42)";
+          else if (t.policeProtect) col = "rgba(59, 130, 246, 0.32)";
+          else if (t.fireProtect) col = "rgba(249, 115, 22, 0.32)";
+        }
+        if (col) {
+          mctx.fillStyle = col;
+          mctx.fillRect(sx, sy, s, s);
+        }
+      }
+
+      function renderMap() {
+        const s = state.tilePx;
+        mctx.fillStyle = "#070d16";
+        mctx.fillRect(0, 0, state.viewW, state.viewH);
+
+        const tx0 = Math.max(0, Math.floor(state.camPxX / s));
+        const ty0 = Math.max(0, Math.floor(state.camPxY / s));
+        const tx1 = Math.min(MAP_W - 1, Math.ceil((state.camPxX + state.viewW) / s));
+        const ty1 = Math.min(MAP_H - 1, Math.ceil((state.camPxY + state.viewH) / s));
+
+        for (let ty = ty0; ty <= ty1; ty++) {
+          for (let tx = tx0; tx <= tx1; tx++) {
+            drawTileModern(tileAt(tx, ty), Math.round(tx * s - state.camPxX), Math.round(ty * s - state.camPxY), s);
+          }
+        }
+
+        const drawn = new Set();
+        for (let ty = Math.max(0, ty0 - 3); ty <= Math.min(MAP_H - 1, ty1 + 3); ty++) {
+          for (let tx = Math.max(0, tx0 - 3); tx <= Math.min(MAP_W - 1, tx1 + 3); tx++) {
+            const t = tileAt(tx, ty);
+            if (isZoneOrService(t.bldg)) {
+              const k = t.originY * MAP_W + t.originX;
+              if (!drawn.has(k)) { drawn.add(k); drawMultiBuilding(tileAt(t.originX, t.originY)); }
+            }
+          }
+        }
+
+        if (state.overlay !== OVERLAY.NONE) {
+          for (let ty = ty0; ty <= ty1; ty++) {
+            for (let tx = tx0; tx <= tx1; tx++) {
+              drawOverlay(tileAt(tx, ty), Math.round(tx * s - state.camPxX), Math.round(ty * s - state.camPxY), s);
+            }
+          }
+        }
+
+        for (const c of state.cars) {
+          const wx = (c.tx + 0.5 + DIRS[c.dir][0] * (c.prog - 0.5)) * s - state.camPxX;
+          const wy = (c.ty + 0.5 + DIRS[c.dir][1] * (c.prog - 0.5)) * s - state.camPxY;
+          if (wx < -6 || wy < -6 || wx > state.viewW + 6 || wy > state.viewH + 6) continue;
+          const cw = Math.max(2.5, s * 0.22), ch = Math.max(2, s * 0.15);
+          mctx.fillStyle = "rgba(0,0,0,0.38)";
+          mctx.fillRect(wx - cw / 2 + 1, wy - ch / 2 + 1, cw, ch);
+          mctx.fillStyle = c.col;
+          mctx.fillRect(wx - cw / 2, wy - ch / 2, cw, ch);
+        }
+
+        for (const tr of state.trains) {
+          const wx = (tr.tx + 0.5 + DIRS[tr.dir][0] * (tr.prog - 0.5)) * s - state.camPxX;
+          const wy = (tr.ty + 0.5 + DIRS[tr.dir][1] * (tr.prog - 0.5)) * s - state.camPxY;
+          if (wx < -8 || wy < -8 || wx > state.viewW + 8 || wy > state.viewH + 8) continue;
+          mctx.fillStyle = "#dc2626"; mctx.fillRect(wx - 4, wy - 4, 8, 8);
+          mctx.fillStyle = "#facc15"; mctx.fillRect(wx - 2, wy - 2, 4, 4);
+        }
+
+        for (const sm of state.smokePuffs) {
+          const sx = sm.wx * s - state.camPxX, sy = sm.wy * s - state.camPxY;
+          const alpha = (sm.life / sm.maxLife) * 0.5;
+          mctx.fillStyle = `rgba(226, 232, 240, ${alpha.toFixed(2)})`;
+          mctx.beginPath();
+          mctx.arc(sx, sy, Math.max(2, (1 - sm.life / sm.maxLife) * s * 0.35 + 2), 0, Math.PI * 2);
+          mctx.fill();
+        }
+
+        if (state.tornado) {
+          const sx = state.tornado.x * s - state.camPxX, sy = state.tornado.y * s - state.camPxY;
+          const wob = Math.sin(state.animFrame * 0.35) * 4;
+          for (let ring = 0; ring < 5; ring++) {
+            const rad = (5 - ring) * (s * 0.18) + 2;
+            mctx.fillStyle = ring % 2 ? "rgba(226,232,240,0.8)" : "rgba(100,116,139,0.8)";
+            mctx.beginPath(); mctx.ellipse(sx + wob * (ring * 0.25), sy - ring * 5, rad, rad * 0.45, 0, 0, Math.PI * 2); mctx.fill();
+          }
+        }
+
+        if (state.monster) {
+          const sx = state.monster.x * s - state.camPxX, sy = state.monster.y * s - state.camPxY;
+          const step = ((state.animFrame >> 2) & 1) * 3;
+          mctx.fillStyle = "rgba(0,0,0,0.4)";
+          mctx.beginPath(); mctx.ellipse(sx, sy + s * 0.45, s * 0.65, s * 0.25, 0, 0, Math.PI * 2); mctx.fill();
+          mctx.fillStyle = "#15803d"; mctx.fillRect(sx - s * 0.4, sy - s * 0.35, s * 0.8, s * 0.75);
+          mctx.fillStyle = "#22c55e"; mctx.fillRect(sx + s * 0.05, sy - s * 0.7, s * 0.5, s * 0.45);
+          mctx.fillStyle = "#ef4444"; mctx.fillRect(sx + s * 0.38, sy - s * 0.58, 4, 4);
+          mctx.fillStyle = "#facc15";
+          mctx.fillRect(sx - s * 0.3, sy - s * 0.55, 4, 6);
+          mctx.fillRect(sx - s * 0.45, sy - s * 0.2, 4, 6);
+          mctx.fillStyle = "#4ade80";
+          mctx.fillRect(sx - s * 0.35, sy + s * 0.35, s * 0.28, s * 0.25 + step);
+          mctx.fillRect(sx + s * 0.1, sy + s * 0.35, s * 0.28, s * 0.25 + (3 - step));
+        }
+
+        // Hover placement preview
+        if (inBounds(state.hoverX, state.hoverY)) {
+          const tool = TOOLS[state.toolIdx];
+          const chk = checkPlacement(tool, state.hoverX, state.hoverY);
+          const rx = Math.round(chk.ox * s - state.camPxX);
+          const ry = Math.round(chk.oy * s - state.camPxY);
+          const rw = tool.size * s, rh = tool.size * s;
+          mctx.fillStyle = tool.id === "QUERY" ? "rgba(255,255,255,0.18)" : (chk.ok ? "rgba(74,222,128,0.28)" : "rgba(248,113,113,0.34)");
+          mctx.fillRect(rx, ry, rw, rh);
+          mctx.strokeStyle = tool.id === "QUERY" ? "#ffffff" : (chk.ok ? "#4ade80" : "#f87171");
+          mctx.lineWidth = 2;
+          mctx.strokeRect(rx + 1, ry + 1, rw - 2, rh - 2);
+        }
+      }
+
+      function renderMinimap() {
+        const pxPerTile = 2; // 96 * 2 = 192x192
+        for (let y = 0; y < MAP_H; y++) {
+          for (let x = 0; x < MAP_W; x++) {
+            const t = tileAt(x, y);
+            let col = "#467038";
+            if (t.terrain === TERRAIN.WATER) col = "#12538c";
+            else if (t.terrain === TERRAIN.TREE) col = "#1d5725";
+            if (t.road) col = "#64748b";
+            if (t.rail) col = "#1e293b";
+            if (t.bldg === BLDG.RES) col = "#4ade80";
+            else if (t.bldg === BLDG.COM) col = "#60a5fa";
+            else if (t.bldg === BLDG.IND) col = "#facc15";
+            else if (t.bldg === BLDG.POLICE || t.bldg === BLDG.FIRE || t.bldg === BLDG.SEAPORT || t.bldg === BLDG.STADIUM) col = "#38bdf8";
+            else if (t.bldg === BLDG.COAL) col = "#f8fafc";
+            else if (t.bldg === BLDG.FIRE_TILE) col = ((state.animFrame >> 2) & 1) ? "#ef4444" : "#facc15";
+            miniCtx.fillStyle = col;
+            miniCtx.fillRect(x * pxPerTile, y * pxPerTile, pxPerTile, pxPerTile);
+          }
+        }
+        const vx = (state.camPxX / state.tilePx) * pxPerTile;
+        const vy = (state.camPxY / state.tilePx) * pxPerTile;
+        const vw = (state.viewW / state.tilePx) * pxPerTile;
+        const vh = (state.viewH / state.tilePx) * pxPerTile;
+        miniCtx.strokeStyle = "rgba(255, 255, 255, 0.92)";
+        miniCtx.lineWidth = 1.5;
+        miniCtx.strokeRect(vx, vy, vw, vh);
+      }
+
+      // =======================================================================
+      // 7. TOOL DOCK, HUD, TICKER & MODALS
+      // =======================================================================
+      function buildToolDock() {
+        const dock = document.getElementById("tool-dock");
+        dock.innerHTML = "";
+        let lastGroup = TOOLS[0].group;
+        TOOLS.forEach((tool, idx) => {
+          if (tool.group !== lastGroup) {
+            const sep = document.createElement("div");
+            sep.className = "dock-sep";
+            dock.appendChild(sep);
+            lastGroup = tool.group;
+          }
+          const btn = document.createElement("button");
+          btn.className = "tool-btn" + (idx === state.toolIdx ? " active" : "");
+          btn.title = `${tool.name} (${tool.cost > 0 ? "$" + tool.cost : "Free"}) [${tool.key}]`;
+
+          const ic = document.createElement("canvas");
+          ic.width = 24; ic.height = 24;
+          drawToolIcon24(ic.getContext("2d"), tool.id);
+
+          const sp = document.createElement("span");
+          sp.textContent = tool.label;
+
+          btn.appendChild(ic);
+          btn.appendChild(sp);
+          btn.addEventListener("click", () => selectTool(idx));
+          dock.appendChild(btn);
+        });
+        updateToolCallout();
+      }
+
+      function drawToolIcon24(c, id) {
+        c.clearRect(0, 0, 24, 24);
+        switch (id) {
+          case "QUERY":
+            c.strokeStyle = "#e2e8f0"; c.lineWidth = 2;
+            c.beginPath(); c.arc(10, 10, 5.5, 0, Math.PI * 2); c.stroke();
+            c.beginPath(); c.moveTo(14.5, 14.5); c.lineTo(20, 20); c.stroke();
+            break;
+          case "BULL":
+            c.fillStyle = "#facc15"; c.fillRect(3, 10, 12, 7);
+            c.fillStyle = "#38bdf8"; c.fillRect(6, 6, 6, 5);
+            c.fillStyle = "#1e293b"; c.fillRect(3, 16, 12, 3);
+            c.fillStyle = "#cbd5e1"; c.fillRect(17, 7, 3, 12);
+            break;
+          case "ROAD":
+            c.fillStyle = "#475569"; c.fillRect(5, 2, 14, 20);
+            c.fillStyle = "#facc15"; c.fillRect(11, 3, 2, 4); c.fillRect(11, 10, 2, 4); c.fillRect(11, 17, 2, 4);
+            break;
+          case "RAIL":
+            c.fillStyle = "#92400e";
+            for (let y = 3; y < 22; y += 5) c.fillRect(5, y, 14, 2);
+            c.fillStyle = "#e2e8f0"; c.fillRect(7, 2, 2, 20); c.fillRect(15, 2, 2, 20);
+            break;
+          case "POWER":
+            c.fillStyle = "#94a3b8"; c.fillRect(11, 3, 2, 18); c.fillRect(6, 7, 12, 2);
+            c.fillStyle = "#facc15"; c.fillRect(2, 11, 20, 2);
+            break;
+          case "PARK":
+            c.fillStyle = "#22c55e"; c.beginPath(); c.arc(12, 12, 9, 0, Math.PI * 2); c.fill();
+            c.fillStyle = "#38bdf8"; c.beginPath(); c.arc(12, 12, 4, 0, Math.PI * 2); c.fill();
+            break;
+          case "RES":
+            c.fillStyle = "#16a34a"; c.fillRect(3, 3, 18, 18);
+            c.strokeStyle = "#86efac"; c.lineWidth = 1.5; c.strokeRect(3, 3, 18, 18);
+            c.fillStyle = "#fff"; c.font = "800 11px Inter, sans-serif"; c.fillText("R", 8, 16);
+            break;
+          case "COM":
+            c.fillStyle = "#2563eb"; c.fillRect(3, 3, 18, 18);
+            c.strokeStyle = "#93c5fd"; c.lineWidth = 1.5; c.strokeRect(3, 3, 18, 18);
+            c.fillStyle = "#fff"; c.font = "800 11px Inter, sans-serif"; c.fillText("C", 8, 16);
+            break;
+          case "IND":
+            c.fillStyle = "#ca8a04"; c.fillRect(3, 3, 18, 18);
+            c.strokeStyle = "#fde047"; c.lineWidth = 1.5; c.strokeRect(3, 3, 18, 18);
+            c.fillStyle = "#fff"; c.font = "800 11px Inter, sans-serif"; c.fillText("I", 10, 16);
+            break;
+          case "POLICE":
+            c.fillStyle = "#1d4ed8"; c.fillRect(3, 4, 18, 16);
+            c.fillStyle = "#ef4444"; c.fillRect(9, 4, 6, 2.5);
+            c.fillStyle = "#fff"; c.font = "800 10px Inter, sans-serif"; c.fillText("P", 9, 17);
+            break;
+          case "FIRE":
+            c.fillStyle = "#dc2626"; c.fillRect(3, 4, 18, 16);
+            c.fillStyle = "#facc15"; c.fillRect(9, 4, 6, 2.5);
+            c.fillStyle = "#fff"; c.font = "800 10px Inter, sans-serif"; c.fillText("F", 9, 17);
+            break;
+          case "COAL":
+            c.fillStyle = "#64748b"; c.fillRect(3, 11, 18, 10);
+            c.fillStyle = "#cbd5e1"; c.fillRect(5, 4, 4, 8); c.fillRect(13, 4, 4, 8);
+            c.fillStyle = "#ef4444"; c.fillRect(5, 4, 4, 2); c.fillRect(13, 4, 4, 2);
+            break;
+          case "SEAPORT":
+            c.fillStyle = "#0284c7"; c.fillRect(3, 13, 18, 8);
+            c.fillStyle = "#ef4444"; c.fillRect(5, 8, 12, 6);
+            c.fillStyle = "#facc15"; c.fillRect(14, 3, 2.5, 6);
+            break;
+          case "STADIUM":
+            c.fillStyle = "#cbd5e1"; c.fillRect(3, 4, 18, 16);
+            c.fillStyle = "#dc2626"; c.fillRect(5, 6, 14, 12);
+            c.fillStyle = "#16a34a"; c.fillRect(7, 8, 10, 8);
+            break;
+        }
+      }
+
+      function selectTool(idx) {
+        state.toolIdx = idx;
+        document.querySelectorAll(".tool-btn").forEach((b, i) => b.classList.toggle("active", i === idx));
+        updateToolCallout();
+        audio.playMenu();
+      }
+
+      function updateToolCallout() {
+        const t = TOOLS[state.toolIdx];
+        document.getElementById("ti-name").textContent = t.name;
+        const cEl = document.getElementById("ti-cost");
+        cEl.textContent = t.cost > 0 ? `$${t.cost.toLocaleString()}` : "FREE";
+        cEl.style.color = t.cost > state.funds ? "#f87171" : "#4ade80";
+        document.getElementById("ti-desc").textContent = `${t.desc} · [${t.key}]`;
+      }
+
+      function updateHUD() {
+        document.getElementById("brand-city-title").textContent = state.cityName.toUpperCase();
+        document.getElementById("st-date").textContent = `${MONTHS[state.month]} ${state.year}`;
+        const fEl = document.getElementById("st-funds");
+        fEl.textContent = `$${state.funds.toLocaleString()}`;
+        fEl.style.color = state.funds < 0 ? "#f87171" : (state.funds < 300 ? "#fde047" : "#4ade80");
+        document.getElementById("st-pop").textContent = state.population.toLocaleString();
+        document.getElementById("st-tax").textContent = `${state.taxRate}%`;
+        document.getElementById("st-pwr").textContent = `${state.powerUsed}/${state.powerCapacity}`;
+        const pwrPct = state.powerCapacity > 0 ? Math.min(100, Math.round((state.powerUsed / state.powerCapacity) * 100)) : 0;
+        const pBar = document.getElementById("st-pwr-bar");
+        pBar.style.width = `${pwrPct}%`;
+        pBar.style.background = state.powerOverload ? "#ef4444" : "#facc15";
+
+        const setBar = (id, val) => {
+          const el = document.getElementById(id);
+          const parentH = el.parentElement.clientHeight || 100;
+          const mid = parentH / 2;
+          const h = Math.round((Math.abs(val) / 100) * (mid - 3));
+          el.style.height = `${h}px`;
+          el.style.top = val >= 0 ? `${mid - h}px` : `${mid}px`;
+        };
+        setBar("rci-r", state.rDemand);
+        setBar("rci-c", state.cDemand);
+        setBar("rci-i", state.iDemand);
+
+        document.querySelectorAll(".speed-btn").forEach((b) => {
+          b.classList.toggle("active", Number(b.dataset.spd) === state.speedIdx);
+        });
+
+        const aiBtn = document.getElementById("btn-ai-top");
+        if (aiBtn) {
+          aiBtn.classList.toggle("eco-active", state.aiMode);
+          aiBtn.textContent = state.aiMode ? "AI: ECO" : "AI Eco";
+        }
+        const chkAi = document.getElementById("chk-ai");
+        if (chkAi) chkAi.textContent = state.aiMode ? "ON" : "OFF";
+        const ecoPill = document.getElementById("eco-pill");
+        if (ecoPill) {
+          ecoPill.classList.toggle("open", state.aiMode);
+          const estNet = aiEstimateBudget().projectedNet;
+          const netTxt = `${estNet >= 0 ? "+" : "-"}$${Math.abs(estNet)}/yr`;
+          document.getElementById("eco-phase").textContent = state.aiPhase;
+          document.getElementById("eco-score").textContent = `ECO ${state.ecoScore} · ${netTxt}`;
+        }
+
+        updateToolCallout();
+      }
+
+      function updateHoverTelemetry() {
+        const tx = state.hoverX, ty = state.hoverY;
+        const cEl = document.getElementById("sb-coords");
+        const hEl = document.getElementById("sb-hover");
+        if (!inBounds(tx, ty)) {
+          cEl.textContent = "--,--";
+          hEl.textContent = "96x96 region · Wheel to zoom · Right-drag or WASD to pan";
+          return;
+        }
+        cEl.textContent = `${tx},${ty}`;
+        const t = tileAt(tx, ty), anchor = tileAt(t.originX, t.originY);
+        const names = {
+          [BLDG.NONE]: t.terrain === TERRAIN.WATER ? "Water" : (t.terrain === TERRAIN.TREE ? "Forest" : "Open Land"),
+          [BLDG.PARK]: "City Park",
+          [BLDG.RES]: `Residential Lvl ${anchor.level}`,
+          [BLDG.COM]: `Commercial Lvl ${anchor.level}`,
+          [BLDG.IND]: `Industrial Lvl ${anchor.level}`,
+          [BLDG.POLICE]: "Police Station",
+          [BLDG.FIRE]: "Fire Station",
+          [BLDG.COAL]: "Coal Power Plant",
+          [BLDG.SEAPORT]: "Seaport",
+          [BLDG.STADIUM]: "Stadium",
+          [BLDG.RUBBLE]: "Rubble",
+          [BLDG.FIRE_TILE]: "BURNING FIRE!"
+        };
+        let desc = names[t.bldg] || "Land";
+        if (t.road && t.bldg === BLDG.NONE) desc = t.terrain === TERRAIN.WATER ? "Road Bridge" : "Road";
+        if (t.rail && t.bldg === BLDG.NONE) desc = t.road ? "Road/Rail" : "Rail";
+        if (t.powerLine && t.bldg === BLDG.NONE && !t.road && !t.rail) desc = "Power Line";
+        if (isZoneOrService(t.bldg)) desc += anchor.powered ? " · Powered" : " · NO POWER";
+        if (t.road) desc += ` · Traffic ${t.traffic}`;
+        hEl.textContent = `${desc} · Val ${t.landValue} · Pol ${t.pollution}`;
+      }
+
+      // Ticker
+      function pushTicker(msg, cat = "news", urgent = false) {
+        if (urgent) {
+          state.tickerMsg = msg;
+          state.tickerCat = cat;
+          state.tickerX = 360;
+          applyTickerDOM();
+        } else if (state.tickerQueue.length < 4) {
+          state.tickerQueue.push({ msg, cat });
+        }
+      }
+
+      function applyTickerDOM() {
+        const tag = document.getElementById("ticker-tag");
+        const txt = document.getElementById("ticker-text");
+        tag.className = `ticker-badge ${state.tickerCat}`;
+        tag.textContent = state.tickerCat === "alert" ? "ALERT" : (state.tickerCat === "warn" ? "TRAFFIC" : (state.tickerCat === "good" ? "REPORT" : "NEWS"));
+        txt.textContent = state.tickerMsg;
+      }
+
+      function stepTicker() {
+        const txt = document.getElementById("ticker-text");
+        const track = txt.parentElement;
+        if (!track || track.clientWidth === 0) return;
+        state.tickerX -= 1.05;
+        if (state.tickerX < -txt.offsetWidth - 20) {
+          if (state.tickerQueue.length > 0) {
+            const next = state.tickerQueue.shift();
+            state.tickerMsg = next.msg;
+            state.tickerCat = next.cat;
+          } else if (state.population === 0) {
+            state.tickerMsg = "TIP: BUILD A COAL PLANT (4x4), RUN POWER LINES, AND ZONE R/C/I NEAR ROADS!";
+            state.tickerCat = "news";
+          } else {
+            state.tickerMsg = `METRO REPORT · POP ${state.population.toLocaleString()} · TREASURY $${state.funds.toLocaleString()} · TAX ${state.taxRate}%`;
+            state.tickerCat = "news";
+          }
+          applyTickerDOM();
+          state.tickerX = track.clientWidth + 10;
+        }
+        txt.style.transform = `translateX(${Math.round(state.tickerX)}px)`;
+      }
+
+      // Modals
+      const modalBackdrop = document.getElementById("modal-backdrop");
+      const modalTitle = document.getElementById("modal-title");
+      const modalBody = document.getElementById("modal-body");
+
+      function closeModal() {
+        state.activeModal = null;
+        modalBackdrop.classList.remove("open");
+      }
+
+      function openBudgetModal() {
+        state.activeModal = "BUDGET";
+        modalTitle.textContent = `City Budget & Taxes (${state.year})`;
+        const b = state.lastBudget;
+        const sign = b.net >= 0 ? "+" : "-";
+        modalBody.innerHTML = `
+          <div class="modal-grid">
+            <div class="modal-row"><span>Property Tax Revenue (${state.taxRate}%)</span><span style="color:#4ade80;">+$${b.taxIncome.toLocaleString()}</span></div>
+            <div class="modal-row"><span>Road &amp; Bridge Maintenance</span><span style="color:#f87171;">-$${b.roadMaint.toLocaleString()}</span></div>
+            <div class="modal-row"><span>Rail Transit Maintenance</span><span style="color:#f87171;">-$${b.railMaint.toLocaleString()}</span></div>
+            <div class="modal-row"><span>Services &amp; Power Plants</span><span style="color:#f87171;">-$${b.serviceMaint.toLocaleString()}</span></div>
+            <div class="modal-row total"><span>Annual Net Cashflow</span><span style="color:${b.net >= 0 ? "#4ade80" : "#f87171"};">${sign}$${Math.abs(b.net).toLocaleString()}</span></div>
+            <div class="modal-row"><span>Current Treasury</span><span style="color:#fde047;">$${state.funds.toLocaleString()}</span></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;font-weight:700;">
+            <span>Tax Rate</span>
+            <input type="range" id="tax-range" min="0" max="20" value="${state.taxRate}" />
+            <span id="tax-range-val" style="min-width:36px;text-align:right;color:#7dd3fc;">${state.taxRate}%</span>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:#cbd5e1;">
+            <input type="checkbox" id="chk-modal-auto" ${state.autoBudget ? "checked" : ""} />
+            Auto-Budget each January
+          </label>
+          <div style="display:flex;justify-content:flex-end;">
+            <button class="primary-btn" id="modal-ok">Done</button>
+          </div>
+        `;
+        document.getElementById("tax-range").addEventListener("input", (e) => {
+          state.taxRate = Number(e.target.value);
+          document.getElementById("tax-range-val").textContent = `${state.taxRate}%`;
+          updateHUD();
+        });
+        document.getElementById("chk-modal-auto").addEventListener("change", (e) => {
+          state.autoBudget = e.target.checked;
+          document.getElementById("chk-autobudget").textContent = state.autoBudget ? "ON" : "OFF";
+        });
+        document.getElementById("modal-ok").addEventListener("click", () => { audio.playMenu(); closeModal(); });
+        modalBackdrop.classList.add("open");
+      }
+
+      function openSavesModal() {
+        state.activeModal = "SAVES";
+        modalTitle.textContent = "Save & Load Cities";
+        const saves = getSavedCities();
+        const slotsHtml = saves.length
+          ? saves.map((s) => {
+              const dt = s.savedAt ? new Date(s.savedAt).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+              const pop = (s.population ?? 0).toLocaleString();
+              const funds = (s.funds ?? 0).toLocaleString();
+              const dateLabel = `${MONTHS[s.month ?? 0]} ${s.year ?? 1900}`;
+              return `
+                <div class="save-slot" data-id="${escHtml(s.id)}">
+                  <div class="save-slot-info">
+                    <div class="save-slot-title">
+                      <span>${escHtml(s.name || "Untitled")}</span>
+                      <span class="save-slot-tag">${escHtml(s.region || "RIVER")}</span>
+                    </div>
+                    <div class="save-slot-meta">${dateLabel} · Pop ${pop} · $${funds} · ${dt}</div>
+                  </div>
+                  <div class="save-slot-actions">
+                    <button class="mini-btn load" data-slot-act="load">Load</button>
+                    <button class="mini-btn" data-slot-act="overwrite" title="Overwrite with current city">Save</button>
+                    <button class="mini-btn" data-slot-act="export" title="Download .json file">Export</button>
+                    <button class="mini-btn del" data-slot-act="delete" title="Delete save">Del</button>
+                  </div>
+                </div>
+              `;
+            }).join("")
+          : `<div style="padding:18px;text-align:center;color:var(--muted);">No saved cities yet. Name your city above and click <b>Save City</b>, or import a <code>.json</code> file.</div>`;
+
+        modalBody.innerHTML = `
+          <div class="save-input-row">
+            <input type="text" class="text-input" id="save-city-name" maxlength="32" value="${escHtml(state.cityName)}" placeholder="Enter city name..." />
+            <button class="primary-btn" id="btn-save-slot">Save City</button>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.6px;">Browser Saves (${saves.length})</span>
+            <div style="display:flex;gap:6px;">
+              <button class="mini-btn" id="btn-modal-export">Export .JSON</button>
+              <button class="mini-btn" id="btn-modal-import">Import .JSON</button>
+            </div>
+          </div>
+          <div class="save-list">${slotsHtml}</div>
+          <div style="display:flex;justify-content:flex-end;">
+            <button class="mini-btn" id="modal-ok">Close</button>
+          </div>
+        `;
+
+        const nameInput = document.getElementById("save-city-name");
+        document.getElementById("btn-save-slot").addEventListener("click", () => {
+          if (saveCitySlot(nameInput.value)) openSavesModal();
+        });
+        nameInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            if (saveCitySlot(nameInput.value)) openSavesModal();
+          }
+        });
+        document.getElementById("btn-modal-export").addEventListener("click", () => {
+          state.cityName = nameInput.value.trim() || state.cityName;
+          exportCityFile();
+        });
+        document.getElementById("btn-modal-import").addEventListener("click", () => {
+          document.getElementById("import-city-input").click();
+        });
+        modalBody.querySelectorAll("[data-slot-act]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.closest(".save-slot").dataset.id;
+            const act = btn.dataset.slotAct;
+            if (act === "load") {
+              if (loadCitySlot(id)) closeModal();
+            } else if (act === "overwrite") {
+              const existing = getSavedCities().find((c) => c.id === id);
+              if (saveCitySlot(existing ? existing.name : nameInput.value, id)) openSavesModal();
+            } else if (act === "export") {
+              const existing = getSavedCities().find((c) => c.id === id);
+              if (existing) exportCityFile(existing);
+            } else if (act === "delete") {
+              deleteCitySlot(id);
+              openSavesModal();
+            }
+          });
+        });
+        document.getElementById("modal-ok").addEventListener("click", () => { audio.playMenu(); closeModal(); });
+        modalBackdrop.classList.add("open");
+      }
+
+      function openQueryModal(tx, ty) {
+        const t = tileAt(tx, ty), anchor = tileAt(t.originX, t.originY);
+        const names = {
+          [BLDG.NONE]: t.terrain === TERRAIN.WATER ? "Water" : (t.terrain === TERRAIN.TREE ? "Forest" : "Open Land"),
+          [BLDG.PARK]: "City Park",
+          [BLDG.RES]: `Residential Zone (Level ${anchor.level})`,
+          [BLDG.COM]: `Commercial Zone (Level ${anchor.level})`,
+          [BLDG.IND]: `Industrial Zone (Level ${anchor.level})`,
+          [BLDG.POLICE]: "Police Station",
+          [BLDG.FIRE]: "Fire Station",
+          [BLDG.COAL]: "Coal Power Plant",
+          [BLDG.SEAPORT]: "Seaport",
+          [BLDG.STADIUM]: "Stadium",
+          [BLDG.RUBBLE]: "Rubble",
+          [BLDG.FIRE_TILE]: "Active Fire!"
+        };
+        let title = names[t.bldg] || "Land";
+        if (t.road && t.bldg === BLDG.NONE) title = t.terrain === TERRAIN.WATER ? "Road Bridge" : "Paved Road";
+        if (t.rail && t.bldg === BLDG.NONE) title = t.road ? "Road / Rail Crossing" : "Railway";
+        if (t.powerLine && t.bldg === BLDG.NONE && !t.road && !t.rail) title = "Power Line";
+
+        state.activeModal = "QUERY";
+        modalTitle.textContent = `Tile Inspector (${tx}, ${ty})`;
+        modalBody.innerHTML = `
+          <div class="modal-grid">
+            <div class="modal-row"><span>Structure</span><span style="color:#7dd3fc;font-weight:700;">${title}</span></div>
+            <div class="modal-row"><span>Power Status</span><span style="color:${anchor.powered ? "#4ade80" : "#f87171"};">${(isZoneOrService(t.bldg) || t.powerLine) ? (anchor.powered ? "POWERED" : "UNPOWERED") : "N/A"}</span></div>
+            <div class="modal-row"><span>Land Value</span><span style="color:#fde047;">${t.landValue} / 100</span></div>
+            <div class="modal-row"><span>Pollution</span><span style="color:${t.pollution > 40 ? "#e879f9" : "#e2e8f0"};">${t.pollution}</span></div>
+            <div class="modal-row"><span>Road Traffic</span><span>${t.road ? (t.traffic >= 115 ? `HEAVY (${t.traffic})` : `${t.traffic}`) : "N/A"}</span></div>
+            <div class="modal-row"><span>Protection</span><span>Police: ${t.policeProtect ? "YES" : "NO"} · Fire: ${t.fireProtect ? "YES" : "NO"}</span></div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;">
+            <button class="primary-btn" id="modal-ok">Close</button>
+          </div>
+        `;
+        document.getElementById("modal-ok").addEventListener("click", () => { audio.playMenu(); closeModal(); });
+        modalBackdrop.classList.add("open");
+      }
+
+      function openSavesModal() {
+        state.activeModal = "SAVES";
+        modalTitle.textContent = "Save & Load Cities";
+        const saves = getSavedCities();
+        const slotsHtml = saves.length
+          ? saves.map((s) => {
+              const dt = s.savedAt ? new Date(s.savedAt).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+              const pop = (s.population ?? 0).toLocaleString();
+              const funds = (s.funds ?? 0).toLocaleString();
+              const dateLabel = `${MONTHS[s.month ?? 0]} ${s.year ?? 1900}`;
+              return `
+                <div class="save-slot" data-id="${escHtml(s.id)}">
+                  <div class="save-slot-info">
+                    <div class="save-slot-title">
+                      <span>${escHtml(s.name || "Untitled")}</span>
+                      <span class="save-slot-tag">${escHtml(s.region || "RIVER")}</span>
+                    </div>
+                    <div class="save-slot-meta">${dateLabel} · Pop ${pop} · $${funds} · ${dt}</div>
+                  </div>
+                  <div class="save-slot-actions">
+                    <button class="mini-btn load" data-slot-act="load">Load</button>
+                    <button class="mini-btn" data-slot-act="overwrite" title="Overwrite with current city">Save</button>
+                    <button class="mini-btn" data-slot-act="export" title="Download .json file">Export</button>
+                    <button class="mini-btn del" data-slot-act="delete" title="Delete save">Del</button>
+                  </div>
+                </div>
+              `;
+            }).join("")
+          : `<div style="padding:18px;text-align:center;color:var(--muted);">No saved cities yet. Name your city above and click <b>Save City</b>, or import a <code>.json</code> file.</div>`;
+
+        modalBody.innerHTML = `
+          <div class="save-input-row">
+            <input type="text" class="text-input" id="save-city-name" maxlength="32" value="${escHtml(state.cityName)}" placeholder="Enter city name..." />
+            <button class="primary-btn" id="btn-save-slot">Save City</button>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.6px;">Browser Saves (${saves.length})</span>
+            <div style="display:flex;gap:6px;">
+              <button class="mini-btn" id="btn-modal-export">Export .JSON</button>
+              <button class="mini-btn" id="btn-modal-import">Import .JSON</button>
+            </div>
+          </div>
+          <div class="save-list">${slotsHtml}</div>
+          <div style="display:flex;justify-content:flex-end;">
+            <button class="mini-btn" id="modal-ok">Close</button>
+          </div>
+        `;
+
+        const nameInput = document.getElementById("save-city-name");
+        document.getElementById("btn-save-slot").addEventListener("click", () => {
+          if (saveCitySlot(nameInput.value)) openSavesModal();
+        });
+        nameInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            if (saveCitySlot(nameInput.value)) openSavesModal();
+          }
+        });
+        document.getElementById("btn-modal-export").addEventListener("click", () => {
+          state.cityName = nameInput.value.trim() || state.cityName;
+          exportCityFile();
+        });
+        document.getElementById("btn-modal-import").addEventListener("click", () => {
+          document.getElementById("import-city-input").click();
+        });
+        modalBody.querySelectorAll("[data-slot-act]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.closest(".save-slot").dataset.id;
+            const act = btn.dataset.slotAct;
+            if (act === "load") {
+              if (loadCitySlot(id)) closeModal();
+            } else if (act === "overwrite") {
+              const existing = getSavedCities().find((c) => c.id === id);
+              if (saveCitySlot(existing ? existing.name : nameInput.value, id)) openSavesModal();
+            } else if (act === "export") {
+              const existing = getSavedCities().find((c) => c.id === id);
+              if (existing) exportCityFile(existing);
+            } else if (act === "delete") {
+              deleteCitySlot(id);
+              openSavesModal();
+            }
+          });
+        });
+        document.getElementById("modal-ok").addEventListener("click", () => { audio.playMenu(); closeModal(); });
+        modalBackdrop.classList.add("open");
+      }
+
+      function openGraphsModal() {
+        state.activeModal = "GRAPHS";
+        modalTitle.textContent = "City Analytics & History";
+        modalBody.innerHTML = `
+          <canvas id="graph-canvas" width="426" height="190" style="width:100%;height:190px;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.12);border-radius:10px;"></canvas>
+          <div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:700;">
+            <span style="color:#4ade80;">● Population (${state.population.toLocaleString()})</span>
+            <span style="color:#60a5fa;">● Treasury ($${state.funds.toLocaleString()})</span>
+          </div>
+          <div style="display:flex;justify-content:flex-end;">
+            <button class="primary-btn" id="modal-ok">Close</button>
+          </div>
+        `;
+        const gc = document.getElementById("graph-canvas").getContext("2d");
+        const pts = state.history;
+        gc.strokeStyle = "rgba(255,255,255,0.08)";
+        for (let y = 25; y < 190; y += 35) { gc.beginPath(); gc.moveTo(0, y); gc.lineTo(426, y); gc.stroke(); }
+
+        if (pts.length >= 2) {
+          const maxPop = Math.max(100, ...pts.map((p) => p.pop));
+          const maxF = Math.max(25000, ...pts.map((p) => p.funds));
+          const minF = Math.min(0, ...pts.map((p) => p.funds));
+
+          gc.strokeStyle = "#4ade80"; gc.lineWidth = 2.5; gc.beginPath();
+          pts.forEach((p, i) => {
+            const x = 14 + (i / (pts.length - 1)) * 398;
+            const y = 174 - (p.pop / maxPop) * 150;
+            if (i === 0) gc.moveTo(x, y); else gc.lineTo(x, y);
+          });
+          gc.stroke();
+
+          gc.strokeStyle = "#60a5fa"; gc.lineWidth = 2.5; gc.beginPath();
+          pts.forEach((p, i) => {
+            const x = 14 + (i / (pts.length - 1)) * 398;
+            const y = 174 - ((p.funds - minF) / Math.max(1, maxF - minF)) * 150;
+            if (i === 0) gc.moveTo(x, y); else gc.lineTo(x, y);
+          });
+          gc.stroke();
+        } else {
+          gc.fillStyle = "#94a3b8"; gc.font = "12px Inter, sans-serif";
+          gc.fillText("Advance at least 1 year to record historical trends.", 68, 96);
+        }
+        document.getElementById("modal-ok").addEventListener("click", () => { audio.playMenu(); closeModal(); });
+        modalBackdrop.classList.add("open");
+      }
+
+      function openSavesModal() {
+        state.activeModal = "SAVES";
+        modalTitle.textContent = "Save & Load Cities";
+        const saves = getSavedCities();
+        const slotsHtml = saves.length
+          ? saves.map((s) => {
+              const dt = s.savedAt ? new Date(s.savedAt).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+              const pop = (s.population ?? 0).toLocaleString();
+              const funds = (s.funds ?? 0).toLocaleString();
+              const dateLabel = `${MONTHS[s.month ?? 0]} ${s.year ?? 1900}`;
+              return `
+                <div class="save-slot" data-id="${escHtml(s.id)}">
+                  <div class="save-slot-info">
+                    <div class="save-slot-title">
+                      <span>${escHtml(s.name || "Untitled")}</span>
+                      <span class="save-slot-tag">${escHtml(s.region || "RIVER")}</span>
+                    </div>
+                    <div class="save-slot-meta">${dateLabel} · Pop ${pop} · $${funds} · ${dt}</div>
+                  </div>
+                  <div class="save-slot-actions">
+                    <button class="mini-btn load" data-slot-act="load">Load</button>
+                    <button class="mini-btn" data-slot-act="overwrite" title="Overwrite with current city">Save</button>
+                    <button class="mini-btn" data-slot-act="export" title="Download .json file">Export</button>
+                    <button class="mini-btn del" data-slot-act="delete" title="Delete save">Del</button>
+                  </div>
+                </div>
+              `;
+            }).join("")
+          : `<div style="padding:18px;text-align:center;color:var(--muted);">No saved cities yet. Name your city above and click <b>Save City</b>, or import a <code>.json</code> file.</div>`;
+
+        modalBody.innerHTML = `
+          <div class="save-input-row">
+            <input type="text" class="text-input" id="save-city-name" maxlength="32" value="${escHtml(state.cityName)}" placeholder="Enter city name..." />
+            <button class="primary-btn" id="btn-save-slot">Save City</button>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.6px;">Browser Saves (${saves.length})</span>
+            <div style="display:flex;gap:6px;">
+              <button class="mini-btn" id="btn-modal-export">Export .JSON</button>
+              <button class="mini-btn" id="btn-modal-import">Import .JSON</button>
+            </div>
+          </div>
+          <div class="save-list">${slotsHtml}</div>
+          <div style="display:flex;justify-content:flex-end;">
+            <button class="mini-btn" id="modal-ok">Close</button>
+          </div>
+        `;
+
+        const nameInput = document.getElementById("save-city-name");
+        document.getElementById("btn-save-slot").addEventListener("click", () => {
+          if (saveCitySlot(nameInput.value)) openSavesModal();
+        });
+        nameInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            if (saveCitySlot(nameInput.value)) openSavesModal();
+          }
+        });
+        document.getElementById("btn-modal-export").addEventListener("click", () => {
+          state.cityName = nameInput.value.trim() || state.cityName;
+          exportCityFile();
+        });
+        document.getElementById("btn-modal-import").addEventListener("click", () => {
+          document.getElementById("import-city-input").click();
+        });
+        modalBody.querySelectorAll("[data-slot-act]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.closest(".save-slot").dataset.id;
+            const act = btn.dataset.slotAct;
+            if (act === "load") {
+              if (loadCitySlot(id)) closeModal();
+            } else if (act === "overwrite") {
+              const existing = getSavedCities().find((c) => c.id === id);
+              if (saveCitySlot(existing ? existing.name : nameInput.value, id)) openSavesModal();
+            } else if (act === "export") {
+              const existing = getSavedCities().find((c) => c.id === id);
+              if (existing) exportCityFile(existing);
+            } else if (act === "delete") {
+              deleteCitySlot(id);
+              openSavesModal();
+            }
+          });
+        });
+        document.getElementById("modal-ok").addEventListener("click", () => { audio.playMenu(); closeModal(); });
+        modalBackdrop.classList.add("open");
+      }
+
+      function openHelpModal() {
+        state.activeModal = "HELP";
+        modalTitle.textContent = "Mayor's Guide & Controls";
+        modalBody.innerHTML = `
+          <div class="modal-grid" style="line-height:1.5;">
+            <div><b style="color:#fde047;">1. Power Grid:</b> Place a Coal Plant (4x4) and link zones using Power Lines.</div>
+            <div><b style="color:#fde047;">2. Zoning &amp; Transit:</b> Zone R/C/I (3x3) beside Roads or Rail so buildings evolve.</div>
+            <div><b style="color:#fde047;">3. Land Value &amp; Safety:</b> Add Parks, Police, and Fire Stations; keep Industry away from homes.</div>
+            <div><b style="color:#4ade80;">4. AI Eco-Mayor:</b> Click <b>AI Eco</b> (or press <b>E</b>) to watch the AI build a sustainable, rail-connected city.</div>
+            <div><b style="color:#fde047;">5. Camera &amp; Hotkeys:</b> Wheel zooms; Right/Shift-drag or WASD pans · Space (Pause), E (AI Eco), U (Budget), G (Analytics).</div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;">
+            <button class="primary-btn" id="modal-ok">Got It</button>
+          </div>
+        `;
+        document.getElementById("modal-ok").addEventListener("click", () => { audio.playMenu(); closeModal(); });
+        modalBackdrop.classList.add("open");
+      }
+
+      function openSavesModal() {
+        state.activeModal = "SAVES";
+        modalTitle.textContent = "Save & Load Cities";
+        const saves = getSavedCities();
+        const slotsHtml = saves.length
+          ? saves.map((s) => {
+              const dt = s.savedAt ? new Date(s.savedAt).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+              const pop = (s.population ?? 0).toLocaleString();
+              const funds = (s.funds ?? 0).toLocaleString();
+              const dateLabel = `${MONTHS[s.month ?? 0]} ${s.year ?? 1900}`;
+              return `
+                <div class="save-slot" data-id="${escHtml(s.id)}">
+                  <div class="save-slot-info">
+                    <div class="save-slot-title">
+                      <span>${escHtml(s.name || "Untitled")}</span>
+                      <span class="save-slot-tag">${escHtml(s.region || "RIVER")}</span>
+                    </div>
+                    <div class="save-slot-meta">${dateLabel} · Pop ${pop} · $${funds} · ${dt}</div>
+                  </div>
+                  <div class="save-slot-actions">
+                    <button class="mini-btn load" data-slot-act="load">Load</button>
+                    <button class="mini-btn" data-slot-act="overwrite" title="Overwrite with current city">Save</button>
+                    <button class="mini-btn" data-slot-act="export" title="Download .json file">Export</button>
+                    <button class="mini-btn del" data-slot-act="delete" title="Delete save">Del</button>
+                  </div>
+                </div>
+              `;
+            }).join("")
+          : `<div style="padding:18px;text-align:center;color:var(--muted);">No saved cities yet. Name your city above and click <b>Save City</b>, or import a <code>.json</code> file.</div>`;
+
+        modalBody.innerHTML = `
+          <div class="save-input-row">
+            <input type="text" class="text-input" id="save-city-name" maxlength="32" value="${escHtml(state.cityName)}" placeholder="Enter city name..." />
+            <button class="primary-btn" id="btn-save-slot">Save City</button>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.6px;">Browser Saves (${saves.length})</span>
+            <div style="display:flex;gap:6px;">
+              <button class="mini-btn" id="btn-modal-export">Export .JSON</button>
+              <button class="mini-btn" id="btn-modal-import">Import .JSON</button>
+            </div>
+          </div>
+          <div class="save-list">${slotsHtml}</div>
+          <div style="display:flex;justify-content:flex-end;">
+            <button class="mini-btn" id="modal-ok">Close</button>
+          </div>
+        `;
+
+        const nameInput = document.getElementById("save-city-name");
+        document.getElementById("btn-save-slot").addEventListener("click", () => {
+          if (saveCitySlot(nameInput.value)) openSavesModal();
+        });
+        nameInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            if (saveCitySlot(nameInput.value)) openSavesModal();
+          }
+        });
+        document.getElementById("btn-modal-export").addEventListener("click", () => {
+          state.cityName = nameInput.value.trim() || state.cityName;
+          exportCityFile();
+        });
+        document.getElementById("btn-modal-import").addEventListener("click", () => {
+          document.getElementById("import-city-input").click();
+        });
+        modalBody.querySelectorAll("[data-slot-act]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.closest(".save-slot").dataset.id;
+            const act = btn.dataset.slotAct;
+            if (act === "load") {
+              if (loadCitySlot(id)) closeModal();
+            } else if (act === "overwrite") {
+              const existing = getSavedCities().find((c) => c.id === id);
+              if (saveCitySlot(existing ? existing.name : nameInput.value, id)) openSavesModal();
+            } else if (act === "export") {
+              const existing = getSavedCities().find((c) => c.id === id);
+              if (existing) exportCityFile(existing);
+            } else if (act === "delete") {
+              deleteCitySlot(id);
+              openSavesModal();
+            }
+          });
+        });
+        document.getElementById("modal-ok").addEventListener("click", () => { audio.playMenu(); closeModal(); });
+        modalBackdrop.classList.add("open");
+      }
+
+      // =======================================================================
+      // 8. INPUT & UI WIRING
+      // =======================================================================
+      document.querySelectorAll(".menu-root > button").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          audio.playMenu();
+          const root = btn.parentElement;
+          const wasOpen = root.classList.contains("open");
+          document.querySelectorAll(".menu-root").forEach((r) => r.classList.remove("open"));
+          if (!wasOpen) root.classList.add("open");
+        });
+      });
+      window.addEventListener("click", () => {
+        document.querySelectorAll(".menu-root").forEach((r) => r.classList.remove("open"));
+      });
+
+      document.querySelectorAll(".menu-item").forEach((item) => {
+        item.addEventListener("click", () => {
+          const act = item.dataset.act;
+          audio.playMenu();
+          if (act === "new-river") generateMap("RIVER");
+          else if (act === "new-coast") generateMap("COAST");
+          else if (act === "new-island") generateMap("ISLAND");
+          else if (act === "new-flat") generateMap("FLATLAND");
+          else if (act === "new-eco-ai") startNewEcoCity();
+          else if (act === "open-saves") openSavesModal();
+          else if (act === "quick-save") saveCitySlot(state.cityName);
+          else if (act === "export-file") exportCityFile();
+          else if (act === "import-file") document.getElementById("import-city-input").click();
+          else if (act === "budget") openBudgetModal();
+          else if (act === "graphs") openGraphsModal();
+          else if (act === "help") openHelpModal();
+          else if (act === "toggle-ai") toggleAiMode();
+          else if (act === "toggle-autobudget") {
+            state.autoBudget = !state.autoBudget;
+            document.getElementById("chk-autobudget").textContent = state.autoBudget ? "ON" : "OFF";
+          } else if (act === "toggle-autobulldoze") {
+            state.autoBulldoze = !state.autoBulldoze;
+            document.getElementById("chk-autobulldoze").textContent = state.autoBulldoze ? "ON" : "OFF";
+          } else if (act === "toggle-sound") {
+            toggleSound();
+          } else if (act === "disaster-fire") triggerFireDisaster();
+          else if (act === "disaster-tornado") triggerTornadoDisaster();
+          else if (act === "disaster-monster") triggerMonsterDisaster();
+        });
+      });
+
+      function toggleSound() {
+        audio.enabled = !audio.enabled;
+        document.getElementById("chk-sound").textContent = audio.enabled ? "ON" : "OFF";
+        const btn = document.getElementById("btn-sound-top");
+        btn.textContent = audio.enabled ? "SFX" : "MUTE";
+        btn.classList.toggle("active", audio.enabled);
+      }
+
+      document.getElementById("btn-ai-top").addEventListener("click", () => { toggleAiMode(); audio.playMenu(); });
+      document.getElementById("btn-saves-top").addEventListener("click", () => { openSavesModal(); audio.playMenu(); });
+      document.getElementById("chip-city-name").addEventListener("click", () => { openSavesModal(); audio.playMenu(); });
+      document.getElementById("import-city-input").addEventListener("change", (e) => {
+        if (e.target.files && e.target.files[0]) {
+          importCityFile(e.target.files[0]);
+          e.target.value = "";
+        }
+      });
+      document.getElementById("btn-sound-top").addEventListener("click", () => { toggleSound(); audio.playMenu(); });
+      document.getElementById("btn-help-top").addEventListener("click", () => { openHelpModal(); audio.playMenu(); });
+      document.getElementById("chip-budget").addEventListener("click", () => { openBudgetModal(); audio.playMenu(); });
+      document.getElementById("chip-tax").addEventListener("click", () => { openBudgetModal(); audio.playMenu(); });
+      document.getElementById("chip-graphs").addEventListener("click", () => { openGraphsModal(); audio.playMenu(); });
+      document.getElementById("modal-close-x").addEventListener("click", () => { audio.playMenu(); closeModal(); });
+
+      document.querySelectorAll(".speed-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          state.speedIdx = Number(b.dataset.spd);
+          updateHUD(); audio.playMenu();
+        });
+      });
+
+      document.getElementById("btn-zoom-in").addEventListener("click", () => { zoomAt(state.tilePx + 6); audio.playMenu(); });
+      document.getElementById("btn-zoom-out").addEventListener("click", () => { zoomAt(state.tilePx - 6); audio.playMenu(); });
+      document.getElementById("btn-zoom-reset").addEventListener("click", () => {
+        zoomAt(24); centerCameraOn(MAP_W / 2, MAP_H / 2); audio.playMenu();
+      });
+
+      document.querySelectorAll("#overlay-grid button").forEach((b) => {
+        b.addEventListener("click", () => {
+          state.overlay = Number(b.dataset.ovl);
+          document.querySelectorAll("#overlay-grid button").forEach((x) => x.classList.toggle("active", x === b));
+          audio.playMenu();
+        });
+      });
+
+      // Full-screen Canvas Mouse & Wheel Events
+      gameCanvas.addEventListener("contextmenu", (e) => e.preventDefault());
+      gameCanvas.addEventListener("mousedown", (e) => {
+        audio.unlock();
+        if (e.button === 2 || e.button === 1 || (e.button === 0 && e.shiftKey)) {
+          state.isPanning = true;
+          state.panStartMX = e.clientX;
+          state.panStartMY = e.clientY;
+          state.panStartCamX = state.camPxX;
+          state.panStartCamY = state.camPxY;
+          gameCanvas.style.cursor = "grabbing";
+          return;
+        }
+        if (e.button !== 0 || state.activeModal) return;
+        const tx = Math.floor((e.clientX + state.camPxX) / state.tilePx);
+        const ty = Math.floor((e.clientY + state.camPxY) / state.tilePx);
+        if (inBounds(tx, ty)) {
+          state.isDraggingTool = true;
+          applyToolAt(tx, ty, false);
+        }
+      });
+
+      gameCanvas.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        if (Math.abs(e.deltaX) >= 3 && !e.ctrlKey) {
+          state.camPxX += e.deltaX;
+          state.camPxY += e.deltaY;
+          clampCamera();
+        } else {
+          const step = e.deltaY < 0 ? 3 : -3;
+          zoomAt(state.tilePx + step, e.clientX, e.clientY);
+        }
+      }, { passive: false });
+
+      miniCanvas.addEventListener("mousedown", (e) => {
+        if (e.button !== 0) return;
+        state.isDraggingMini = true;
+        const rect = miniCanvas.getBoundingClientRect();
+        const tx = ((e.clientX - rect.left) / rect.width) * MAP_W;
+        const ty = ((e.clientY - rect.top) / rect.height) * MAP_H;
+        centerCameraOn(tx, ty);
+      });
+
+      window.addEventListener("mousemove", (e) => {
+        if (state.isPanning) {
+          state.camPxX = state.panStartCamX - (e.clientX - state.panStartMX);
+          state.camPxY = state.panStartCamY - (e.clientY - state.panStartMY);
+          clampCamera();
+          return;
+        }
+        if (state.isDraggingMini) {
+          const rect = miniCanvas.getBoundingClientRect();
+          const tx = ((e.clientX - rect.left) / rect.width) * MAP_W;
+          const ty = ((e.clientY - rect.top) / rect.height) * MAP_H;
+          centerCameraOn(tx, ty);
+          return;
+        }
+        if (e.target === gameCanvas) {
+          const tx = Math.floor((e.clientX + state.camPxX) / state.tilePx);
+          const ty = Math.floor((e.clientY + state.camPxY) / state.tilePx);
+          const changed = tx !== state.hoverX || ty !== state.hoverY;
+          state.hoverX = tx; state.hoverY = ty;
+          if (changed) updateHoverTelemetry();
+          if (state.isDraggingTool && changed && inBounds(tx, ty)) {
+            const tool = TOOLS[state.toolIdx];
+            if (tool.size === 1 && tool.id !== "QUERY") applyToolAt(tx, ty, true);
+          }
+        } else {
+          state.hoverX = -1; state.hoverY = -1;
+        }
+      });
+
+      window.addEventListener("mouseup", () => {
+        state.isDraggingTool = false;
+        state.isPanning = false;
+        state.isDraggingMini = false;
+        gameCanvas.style.cursor = state.spaceDown ? "grab" : "crosshair";
+      });
+
+      window.addEventListener("keydown", (e) => {
+        audio.unlock();
+        if (e.key === "Escape") { closeModal(); return; }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+          e.preventDefault(); openSavesModal(); return;
+        }
+        if (state.activeModal) return;
+
+        if (e.code === "Space") {
+          e.preventDefault();
+          if (!e.repeat) {
+            state.speedIdx = state.speedIdx === 0 ? 2 : 0;
+            updateHUD(); audio.playMenu();
+          }
+        } else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
+          state.camPxX -= state.tilePx * 2.5; clampCamera();
+        } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
+          state.camPxX += state.tilePx * 2.5; clampCamera();
+        } else if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+          state.camPxY -= state.tilePx * 2.5; clampCamera();
+        } else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
+          state.camPxY += state.tilePx * 2.5; clampCamera();
+        } else if (e.key === "+" || e.key === "=") {
+          zoomAt(state.tilePx + 4);
+        } else if (e.key === "-") {
+          zoomAt(state.tilePx - 4);
+        } else if (e.key.toUpperCase() === "E") {
+          toggleAiMode();
+          audio.playMenu();
+        } else if (e.key.toUpperCase() === "G") {
+          openGraphsModal();
+        } else if (e.key.toUpperCase() === "U") {
+          openBudgetModal();
+        } else {
+          const up = e.key.toUpperCase();
+          const idx = TOOLS.findIndex((t) => t.key === up);
+          if (idx !== -1) selectTool(idx);
+        }
+      });
+
+      // =======================================================================
+      // 9. MAIN LOOP
+      // =======================================================================
+      let lastTime = performance.now();
+      let simAccum = 0;
+
+      function loop(now) {
+        const dt = Math.min(0.1, (now - lastTime) / 1000);
+        lastTime = now;
+        state.animFrame++;
+
+        stepTicker();
+
+        if (state.speedIdx > 0 && !state.activeModal) {
+          if (state.animFrame % 2 === 0) updateVehiclesAndSmoke();
+          simAccum += dt * SPEEDS[state.speedIdx].tps;
+          while (simAccum >= 1) {
+            simAccum -= 1;
+            stepSimulationTick();
+          }
+        }
+
+        renderMap();
+        if (state.animFrame % 4 === 0) renderMinimap();
+        requestAnimationFrame(loop);
+      }
+
+      // Initialize
+      resizeCanvas();
+      buildToolDock();
+      generateMap("RIVER");
+      renderMinimap();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
